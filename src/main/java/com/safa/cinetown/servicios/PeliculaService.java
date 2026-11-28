@@ -86,17 +86,19 @@ public class PeliculaService {
         });
     }
 
-    @Transactional
     public PeliculaResponse editarPelicula(Integer id, @Valid PeliculaRequest dto) {
-        Pelicula pelicula = repository.findByIdConGeneros(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException(PELICULA_NO_ENCONTRADA));
-        List<Genero> generos = buscarGeneros(dto.generos());
+        Pelicula pelicula = transactionTemplate.execute(status -> {
+            Pelicula encontrada = repository.findByIdConGeneros(id)
+                    .orElseThrow(() -> new RecursoNoEncontradoException(PELICULA_NO_ENCONTRADA));
+            List<Genero> generos = buscarGeneros(dto.generos());
 
-        mapper.actualizarEntidad(dto, pelicula);
-        pelicula.setGeneros(new HashSet<>(generos));
+            mapper.actualizarEntidad(dto, encontrada);
+            encontrada.setGeneros(new HashSet<>(generos));
+            return repository.save(encontrada);
+        });
 
-        Pelicula guardada = repository.save(pelicula);
-        return mapper.toResponse(guardada);
+        completarCartelSiFalta(pelicula, false);
+        return mapper.toResponse(pelicula);
     }
 
     public void cambiarEstadoCartelera(Integer id) {
@@ -108,13 +110,24 @@ public class PeliculaService {
         });
 
         log.info("Estado de cartelera modificado: id={} activo={}", id, pelicula.getActivo());
-        String cartelGuardado = pelicula.getCartelUrl();
-        if (Boolean.TRUE.equals(pelicula.getActivo())
-                && (cartelGuardado == null || cartelGuardado.trim().isEmpty())) {
-            buscarCartel(pelicula.getTitulo(), pelicula.getAnio(), pelicula.getSinopsis())
-                    .ifPresent(cartelUrl -> repository.guardarCartelSiFalta(
-                            id, pelicula.getTitulo(), pelicula.getAnio(), pelicula.getSinopsis(), cartelUrl));
+        if (Boolean.TRUE.equals(pelicula.getActivo())) {
+            completarCartelSiFalta(pelicula, true);
         }
+    }
+
+    private void completarCartelSiFalta(Pelicula pelicula, boolean soloActiva) {
+        String cartelGuardado = pelicula.getCartelUrl();
+        if (cartelGuardado != null && !cartelGuardado.trim().isEmpty()) {
+            return;
+        }
+
+        buscarCartel(pelicula.getTitulo(), pelicula.getAnio(), pelicula.getSinopsis()).ifPresent(cartelUrl -> {
+            int actualizadas = repository.guardarCartelSiFalta(pelicula.getId(), pelicula.getTitulo(),
+                    pelicula.getAnio(), pelicula.getSinopsis(), cartelUrl, soloActiva);
+            if (actualizadas > 0) {
+                pelicula.setCartelUrl(cartelUrl);
+            }
+        });
     }
 
     private List<Genero> buscarGeneros(Set<String> nombresGeneros) {

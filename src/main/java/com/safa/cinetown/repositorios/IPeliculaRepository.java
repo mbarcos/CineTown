@@ -50,13 +50,14 @@ public interface IPeliculaRepository extends JpaRepository <Pelicula, Integer> {
     @Transactional
     @Query("""
         UPDATE Pelicula p SET p.cartelUrl = :cartelUrl
-        WHERE p.id = :id AND p.activo = true AND NULLIF(TRIM(p.cartelUrl), '') IS NULL
+        WHERE p.id = :id AND NULLIF(TRIM(p.cartelUrl), '') IS NULL
+          AND (:soloActiva = false OR p.activo = true)
           AND p.titulo = :titulo AND p.anio = :anio
           AND p.sinopsis IS NOT DISTINCT FROM :sinopsis
         """)
-    void guardarCartelSiFalta(@Param("id") Integer id, @Param("titulo") String titulo,
-                             @Param("anio") Integer anio, @Param("sinopsis") String sinopsis,
-                             @Param("cartelUrl") String cartelUrl);
+    int guardarCartelSiFalta(@Param("id") Integer id, @Param("titulo") String titulo,
+                            @Param("anio") Integer anio, @Param("sinopsis") String sinopsis,
+                            @Param("cartelUrl") String cartelUrl, @Param("soloActiva") boolean soloActiva);
 
     @Query("""
         SELECT new com.safa.cinetown.dtos.RecaudacionPelicula(
