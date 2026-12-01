@@ -25,7 +25,7 @@
         >
           @for (pelicula of peliculasValidas(); track pelicula.id; let i = $index) {
             <article
-              class="carrusel__diapositiva"
+              class="carrusel__contenido"
               role="group"
               aria-roledescription="diapositiva"
               [attr.aria-label]="
@@ -34,96 +34,84 @@
               [attr.aria-hidden]="i !== indiceSeguro()"
               [attr.inert]="i !== indiceSeguro() ? '' : null"
             >
-              <img
-                class="carrusel__fondo"
-                [src]="pelicula.cartelUrl"
-                alt=""
-                aria-hidden="true"
-                width="500"
-                height="750"
-                [attr.loading]="i === 0 ? 'eager' : 'lazy'"
-              />
+              <figure class="carrusel__poster-marco">
+                <img
+                  class="carrusel__poster"
+                  [src]="pelicula.cartelUrl"
+                  [alt]="'Cartel de ' + pelicula.titulo"
+                  width="500"
+                  height="750"
+                  [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                  [attr.fetchpriority]="i === 0 ? 'high' : 'auto'"
+                />
+              </figure>
 
-              <div class="carrusel__contenido">
-                <figure class="carrusel__poster-marco">
-                  <img
-                    class="carrusel__poster"
-                    [src]="pelicula.cartelUrl"
-                    [alt]="'Cartel de ' + pelicula.titulo"
-                    width="500"
-                    height="750"
-                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
-                    [attr.fetchpriority]="i === 0 ? 'high' : 'auto'"
-                  />
-                </figure>
-
-                <div class="carrusel__detalles">
-                  <div class="carrusel__metadatos">
-                    <span class="carrusel__badge">{{ pelicula.clasificacion }}</span>
-                    <span>{{ pelicula.anio }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ formatearDuracion(pelicula.duracion) }}</span>
-                  </div>
-
-                  <h2 class="carrusel__titulo">{{ pelicula.titulo }}</h2>
-
-                  @if (pelicula.sinopsis) {
-                    <p class="carrusel__sinopsis">{{ pelicula.sinopsis }}</p>
-                  }
-
-                  <a
-                    class="carrusel__cta"
-                    [routerLink]="['/peliculas', pelicula.id, 'sesiones']"
-                    [attr.aria-label]="'Ver sesiones de ' + pelicula.titulo"
-                  >
-                    Ver sesiones
-                  </a>
+              <div class="carrusel__detalles">
+                <div class="carrusel__metadatos">
+                  <span class="carrusel__badge">{{ pelicula.clasificacion }}</span>
+                  <span>{{ pelicula.anio }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ formatearDuracion(pelicula.duracion) }}</span>
                 </div>
+
+                <h2 class="carrusel__titulo">{{ pelicula.titulo }}</h2>
+
+                @if (pelicula.sinopsis) {
+                  <p class="carrusel__sinopsis">{{ pelicula.sinopsis }}</p>
+                }
+
+                <a
+                  class="carrusel__cta"
+                  [routerLink]="['/peliculas', pelicula.id, 'sesiones']"
+                  [attr.aria-label]="'Ver sesiones de ' + pelicula.titulo"
+                >
+                  Ver sesiones
+                </a>
               </div>
             </article>
           }
         </div>
-
-        @if (peliculasValidas().length > 1) {
-          <div
-            class="carrusel__controles"
-            role="group"
-            aria-label="Seleccionar película"
-            (keydown.arrowleft)="anterior()"
-            (keydown.arrowright)="siguiente()"
-          >
-            <button
-              type="button"
-              class="carrusel__flecha"
-              (click)="anterior()"
-              aria-label="Película anterior"
-            >
-              <svg lucideArrowLeft class="carrusel__icono" aria-hidden="true"></svg>
-            </button>
-
-            <div class="carrusel__indicadores">
-              @for (pelicula of peliculasValidas(); track pelicula.id; let i = $index) {
-                <button
-                  type="button"
-                  class="carrusel__punto"
-                  [attr.aria-current]="i === indiceSeguro() ? 'true' : null"
-                  [attr.aria-label]="'Ir a ' + pelicula.titulo"
-                  (click)="irA(i)"
-                ></button>
-              }
-            </div>
-
-            <button
-              type="button"
-              class="carrusel__flecha"
-              (click)="siguiente()"
-              aria-label="Siguiente película"
-            >
-              <svg lucideArrowRight class="carrusel__icono" aria-hidden="true"></svg>
-            </button>
-          </div>
-        }
       </div>
+
+      @if (peliculasValidas().length > 1) {
+        <div
+          class="carrusel__controles"
+          role="group"
+          aria-label="Seleccionar película"
+          (keydown.arrowleft)="anterior()"
+          (keydown.arrowright)="siguiente()"
+        >
+          <button
+            type="button"
+            class="carrusel__flecha"
+            (click)="anterior()"
+            aria-label="Película anterior"
+          >
+            <svg lucideArrowLeft class="carrusel__icono" aria-hidden="true"></svg>
+          </button>
+
+          <div class="carrusel__indicadores">
+            @for (pelicula of peliculasValidas(); track pelicula.id; let i = $index) {
+              <button
+                type="button"
+                class="carrusel__punto"
+                [attr.aria-current]="i === indiceSeguro() ? 'true' : null"
+                [attr.aria-label]="'Ir a ' + pelicula.titulo"
+                (click)="irA(i)"
+              ></button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="carrusel__flecha"
+            (click)="siguiente()"
+            aria-label="Siguiente película"
+          >
+            <svg lucideArrowRight class="carrusel__icono" aria-hidden="true"></svg>
+          </button>
+        </div>
+      }
     </section>
   }
 </header>

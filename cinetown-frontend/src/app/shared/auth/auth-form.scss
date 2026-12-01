@@ -38,7 +38,7 @@
 .error {
   @apply text-texto text-14 rounded-md p-4 mb-5;
   border: 1px solid color-mix(in srgb, var(--color-error) 46%, transparent);
-  background: var(--vidrio-seleccion-fondo);
+  background: var(--color-error-fondo);
 }
 
 /* --- Enlaces de pie de tarjeta ("¿Ya tienes cuenta?") ------------------ */

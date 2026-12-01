@@ -18,10 +18,8 @@
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.05;
-  scroll-margin-block-start: var(--desplazamiento-cartelera);
 }
 
-.titular__btn-control,
 .carrusel__cta {
   display: inline-flex;
   align-items: center;
@@ -34,24 +32,16 @@
 
 .carrusel {
   margin-block-start: 1rem;
+  border-block-end: 1px solid var(--linea-superficie);
+  padding-block-end: 0.75rem;
 }
 
 .carrusel__ventana {
-  --carrusel-relleno: clamp(1rem, 4vw, 3rem);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  overflow: hidden;
-  border: 1px solid var(--linea-superficie);
-  border-radius: 0.875rem;
-  background: var(--color-superficie);
+  overflow: clip;
 }
 
 .carrusel__pista {
   display: grid;
-  grid-area: 1 / 1 / -1;
-  grid-template-rows: subgrid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
   touch-action: pan-y pinch-zoom;
@@ -61,45 +51,13 @@
   }
 }
 
-.carrusel__diapositiva {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-row: 1 / -1;
-  grid-template-rows: subgrid;
-  min-inline-size: 0;
-  align-items: center;
-  overflow: hidden;
-
-  &::before,
-  .carrusel__fondo {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-
-  &::before {
-    z-index: -1;
-    background: linear-gradient(90deg, var(--color-superficie) 5%, transparent 100%);
-    content: '';
-  }
-}
-
-.carrusel__fondo {
-  z-index: -2;
-  object-fit: cover;
-  object-position: center 38%;
-  opacity: 0.22;
-}
-
 .carrusel__contenido {
   display: grid;
-  grid-row: 1;
   grid-template-columns: clamp(4.5rem, 20vw, 12rem) minmax(0, 1fr);
+  min-inline-size: 0;
   align-items: start;
   gap: clamp(1rem, 4vw, 3rem);
-  padding: var(--carrusel-relleno);
+  padding-block: 0.375rem 0.5rem;
 
   @media (min-width: 44rem) {
     align-items: center;
@@ -179,19 +137,15 @@
 }
 
 .carrusel__controles {
-  z-index: 1;
-  display: grid;
-  grid-area: 2 / 1;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  padding-block-end: 0.625rem;
-  padding-inline: var(--carrusel-relleno);
-  background: linear-gradient(to bottom, transparent, var(--color-fondo));
 }
 
 .carrusel__flecha {
   display: grid;
+  flex: none;
   inline-size: 44px;
   block-size: 44px;
   place-items: center;
@@ -240,7 +194,7 @@
 
   &[aria-current]::before {
     inline-size: 1rem;
-    border-color: var(--color-acento-suave);
-    background: var(--color-acento-suave);
+    border-color: var(--color-seleccion-borde);
+    background: var(--color-seleccion-borde);
   }
 }

@@ -1,6 +1,7 @@
 :host {
   display: block;
-  padding-block: 0.75rem 0.25rem;
+  border-block-end: 1px solid var(--linea-superficie);
+  background-color: var(--color-superficie);
 }
 
 .encabezado {
@@ -10,12 +11,7 @@
   align-items: center;
   gap: clamp(0.5rem, 2.4vw, 2rem);
   margin-inline: auto;
-  border-block-start-color: var(--vidrio-navegacion-borde);
-  background-color: var(--vidrio-navegacion-fondo);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
-  box-shadow: 0 6px 18px var(--vidrio-navegacion-sombra);
-  padding: 0.375rem clamp(0.625rem, 1.65vw, 1.375rem);
+  padding-block: 0.375rem;
 }
 
 .encabezado_marca {
@@ -23,7 +19,7 @@
   min-height: 44px;
   flex-shrink: 0;
   align-items: center;
-  color: var(--color-texto);
+  color: var(--color-marca);
   font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
   font-weight: 750;
   letter-spacing: -0.035em;
@@ -74,7 +70,7 @@
   color: var(--color-texto);
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: var(--vidrio-rojo-borde);
+  text-decoration-color: var(--color-seleccion-borde);
   text-underline-offset: 0.4em;
 }
 
@@ -169,7 +165,6 @@
   .encabezado {
     flex-wrap: wrap;
     gap: 0.375rem;
-    padding-inline: 0.5rem;
   }
 
   .encabezado_navegacion {
