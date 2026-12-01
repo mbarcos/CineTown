@@ -34,13 +34,6 @@
   color: var(--color-error);
 }
 
-/* --- Error del servidor o de autenticación ---------------------------- */
-.error {
-  @apply text-texto text-14 rounded-md p-4 mb-5;
-  border: 1px solid color-mix(in srgb, var(--color-error) 46%, transparent);
-  background: var(--color-error-fondo);
-}
-
 /* --- Enlaces de pie de tarjeta ("¿Ya tienes cuenta?") ------------------ */
 .auth-links {
   @apply mt-6 text-center text-14 text-texto-secundario;

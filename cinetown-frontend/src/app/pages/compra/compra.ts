@@ -16,6 +16,7 @@ import { LucideArrowLeft, LucideCalendarDays, LucideCheck, LucideMinus, LucidePl
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import { CompraResponse, CompraService } from '../../services/compraService';
+import { Notificaciones } from '../../services/notificaciones';
 import { SesionService } from '../../services/sesionService';
 import { EntradaMotion } from '../../shared/entrada-motion';
 
@@ -31,6 +32,7 @@ export class Compra {
   private readonly route = inject(ActivatedRoute);
   private readonly sesionService = inject(SesionService);
   private readonly compraService = inject(CompraService);
+  private readonly avisos = inject(Notificaciones);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly tituloCompra = viewChild.required<ElementRef<HTMLHeadingElement>>('tituloCompra');
@@ -78,7 +80,6 @@ export class Compra {
     computation: (): CompraResponse | null => null,
   });
   protected readonly correoConfirmacion = linkedSignal({ source: this.sesion, computation: () => '' });
-  protected readonly errorCompra = linkedSignal({ source: this.sesion, computation: () => '' });
 
   private readonly datos = linkedSignal({ source: this.sesion, computation: () => ({ email: '' }) });
   protected readonly formulario = form(this.datos, (campos) => {
@@ -119,8 +120,9 @@ export class Compra {
     const sesion = this.sesion();
     if (!sesion || this.enviando() || !this.maxEntradas() || this.compraRealizada()) return;
 
-    this.errorCompra.set('');
     await submit(this.formulario, async () => {
+      const claveAviso = `compra-${sesion.id}`;
+      this.avisos.cerrar(claveAviso);
       try {
         const compra = await firstValueFrom(
           this.compraService.comprarEntradas({
@@ -137,7 +139,7 @@ export class Compra {
       } catch (error) {
         if (this.destroyRef.destroyed || this.sesion() !== sesion) return;
         const detalle: unknown = error instanceof HttpErrorResponse ? error.error?.detail : undefined;
-        this.errorCompra.set(
+        this.avisos.mostrar(claveAviso, 'error',
           typeof detalle === 'string' && detalle
             ? detalle
             : 'No se pudo completar la compra. Inténtalo de nuevo.',

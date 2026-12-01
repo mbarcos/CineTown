@@ -13,14 +13,16 @@
         formControlName="nombreUsuario"
         placeholder="Elige un nombre de usuario"
       />
-      <div *ngIf="formulario.controls.nombreUsuario.touched && formulario.controls.nombreUsuario.invalid">
-        <small *ngIf="formulario.controls.nombreUsuario.errors?.['required']">
-          El nombre de usuario es obligatorio.
-        </small>
-        <small *ngIf="formulario.controls.nombreUsuario.errors?.['maxlength']">
-          El nombre de usuario no puede superar los 50 caracteres.
-        </small>
-      </div>
+      @if (formulario.controls.nombreUsuario.touched && formulario.controls.nombreUsuario.invalid) {
+        <div>
+          @if (formulario.controls.nombreUsuario.hasError('required')) {
+            <small>El nombre de usuario es obligatorio.</small>
+          }
+          @if (formulario.controls.nombreUsuario.hasError('maxlength')) {
+            <small>El nombre de usuario no puede superar los 50 caracteres.</small>
+          }
+        </div>
+      }
     </div>
 
     <!-- Contraseña -->
@@ -32,14 +34,16 @@
         formControlName="password"
         placeholder="Mínimo 8 caracteres"
       />
-      <div *ngIf="formulario.controls.password.touched && formulario.controls.password.invalid">
-        <small *ngIf="formulario.controls.password.errors?.['required']">
-          La contraseña es obligatoria.
-        </small>
-        <small *ngIf="formulario.controls.password.errors?.['minlength']">
-          La contraseña debe tener al menos 8 caracteres.
-        </small>
-      </div>
+      @if (formulario.controls.password.touched && formulario.controls.password.invalid) {
+        <div>
+          @if (formulario.controls.password.hasError('required')) {
+            <small>La contraseña es obligatoria.</small>
+          }
+          @if (formulario.controls.password.hasError('minlength')) {
+            <small>La contraseña debe tener al menos 8 caracteres.</small>
+          }
+        </div>
+      }
     </div>
 
     <!-- Confirmar contraseña -->
@@ -51,19 +55,16 @@
         formControlName="confirmarPassword"
         placeholder="Vuelve a escribir la contraseña"
       />
-      <div *ngIf="formulario.controls.confirmarPassword.touched">
-        <small *ngIf="formulario.controls.confirmarPassword.errors?.['required']">
-          Debes repetir la contraseña.
-        </small>
-        <small *ngIf="formulario.errors?.['passwordsNoCoinciden'] && formulario.controls.confirmarPassword.value">
-          Las contraseñas no coinciden.
-        </small>
-      </div>
-    </div>
-
-    <!-- Error del servidor -->
-    <div *ngIf="mensajeError()" class="error">
-      {{ mensajeError() }}
+      @if (formulario.controls.confirmarPassword.touched) {
+        <div>
+          @if (formulario.controls.confirmarPassword.hasError('required')) {
+            <small>Debes repetir la contraseña.</small>
+          }
+          @if (formulario.hasError('passwordsNoCoinciden') && formulario.controls.confirmarPassword.value) {
+            <small>Las contraseñas no coinciden.</small>
+          }
+        </div>
+      }
     </div>
 
     <button type="submit" class="btn-primary w-full mt-2"

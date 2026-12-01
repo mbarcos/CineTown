@@ -55,11 +55,6 @@
 
     </div>
 
-    <!-- Error de autenticación -->
-    <div *ngIf="mensajeError()" class="error">
-      {{ mensajeError() }}
-    </div>
-
     <!-- Botón -->
     <button type="submit" class="btn-primary w-full mt-2"
             [disabled]="formulario.invalid || enviando()">

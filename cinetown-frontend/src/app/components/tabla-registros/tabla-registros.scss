@@ -1,0 +1,101 @@
+@reference "../../../styles.scss";
+
+app-tabla-registros {
+  display: block;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block-start: 2.25rem;
+  container-type: inline-size;
+
+  &:focus-visible { outline-offset: -3px; }
+
+  .tabla-registros {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.5rem;
+  }
+
+  th, td {
+    padding: 0.5rem 0.875rem;
+    text-align: start;
+    vertical-align: middle;
+    font-size: var(--text-14);
+  }
+
+  thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background-color: var(--color-fondo);
+  }
+
+  thead th {
+    padding-block: 0.375rem;
+    color: var(--color-texto-secundario);
+    font-weight: 600;
+  }
+
+  tbody tr {
+    --fondo-registro: var(--vidrio-solido);
+    border-radius: 0.75rem;
+    box-shadow: var(--sombra-tarjeta);
+  }
+
+  tbody tr[aria-current='true'] { --fondo-registro: var(--vidrio-franja); }
+  tbody tr:not([aria-current='true']):has(:focus-visible) { --fondo-registro: var(--vidrio-fila); }
+
+  @media (hover: hover) and (pointer: fine) {
+    tbody tr:not([aria-current='true']):hover { --fondo-registro: var(--vidrio-fila); }
+  }
+
+  tbody :is(th, td) { background-color: var(--fondo-registro); }
+  tbody tr > :first-child { border-start-start-radius: 0.75rem; border-end-start-radius: 0.75rem; }
+  tbody tr > :last-child { border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; }
+  tbody td { color: var(--color-texto-secundario); }
+
+  .identidad { line-height: 1.25; overflow-wrap: anywhere; }
+  .derecha { text-align: end; }
+  .acciones { inline-size: 1%; text-align: end; white-space: nowrap; }
+
+  .accion-editar {
+    display: inline-grid;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    place-items: center;
+    border-radius: 0.375rem;
+    color: var(--color-texto);
+    touch-action: manipulation;
+  }
+
+  .accion-editar:enabled { cursor: pointer; }
+  .accion-editar:disabled { opacity: 0.55; }
+  .accion-editar:active:enabled { background-color: var(--vidrio-control-activo); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .accion-editar:hover:enabled { background-color: var(--vidrio-control-hover); }
+  }
+
+  @media (width > 50rem) and (pointer: fine) {
+    .accion-editar { min-block-size: 2.25rem; }
+  }
+
+  @container (width <= 46rem) {
+    .tabla-registros { display: block; }
+    thead { @apply sr-only; }
+    tbody { display: grid; gap: 0.625rem; }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 0.75rem;
+      padding: 0.75rem 0.875rem;
+      background-color: var(--fondo-registro);
+    }
+
+    tbody :is(th, td) { padding: 0; background: none; }
+    tbody :is(.identidad, .acciones, .fila-completa, [colspan]) { inline-size: auto; grid-column: 1 / -1; }
+    tbody .acciones { text-align: start; white-space: normal; }
+    .inicio-movil { text-align: start; }
+  }
+}

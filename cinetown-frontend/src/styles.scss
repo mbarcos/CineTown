@@ -87,7 +87,6 @@
     --vidrio-franja: #292e36;
     --vidrio-fila: #262b32;
     --vidrio-rojo-borde: #d07161;
-    --vidrio-primario-sombra: none;
     --vidrio-seleccion-fondo: #353b44;
     --vidrio-seleccion-hover: #404853;
     --vidrio-seleccion-activo: #4d5663;
@@ -134,7 +133,6 @@
     --vidrio-franja: #f5e8ec;
     --vidrio-fila: #f7edf0;
     --vidrio-rojo-borde: #992741;
-    --vidrio-primario-sombra: inset 0 1px rgb(255 255 255 / 16%);
     --vidrio-seleccion-fondo: #f3dbe3;
     --vidrio-seleccion-hover: #eed0db;
     --vidrio-seleccion-activo: #e9c2d0;
@@ -307,9 +305,8 @@ app-root:has(> :is(app-login, app-registro)) {
     --vidrio-relleno: var(--color-primario);
     --vidrio-hover: var(--color-primario-hover);
     --vidrio-activo: var(--color-primario-activo);
-    --vidrio-borde: var(--vidrio-rojo-borde);
+    border-width: 0;
     color: var(--color-texto-sobre-primario);
-    box-shadow: var(--vidrio-primario-sombra);
     -webkit-backdrop-filter: var(--vidrio-desenfoque);
     backdrop-filter: var(--vidrio-desenfoque);
   }

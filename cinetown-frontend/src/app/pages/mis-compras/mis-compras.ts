@@ -1,17 +1,23 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild, viewChildren } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LucideArrowLeft, LucideArrowRight } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../services/authService';
 import { CompraResumen, CompraService } from '../../services/compraService';
+import { Notificaciones } from '../../services/notificaciones';
+
+import { TablaRegistros } from '../../components/tabla-registros/tabla-registros';
 
 @Component({
   selector: 'app-mis-compras', standalone: true,
-  imports: [LucideArrowLeft, LucideArrowRight],
+  imports: [TablaRegistros,LucideArrowLeft, LucideArrowRight],
   templateUrl: './mis-compras.html', styleUrl: './mis-compras.scss',
 })
 export class MisCompras {
   private readonly comprasApi = inject(CompraService);
+  private readonly avisos = inject(Notificaciones);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
   private readonly encabezado = viewChild.required<ElementRef<HTMLHeadingElement>>('encabezado');
@@ -29,8 +35,6 @@ export class MisCompras {
   readonly totalCompras = signal(0);
   readonly cargando = signal(true);
   readonly error = signal('');
-  readonly errorCancelacion = signal('');
-  readonly mensaje = signal('');
   readonly compraPendiente = signal<string | null>(null);
   readonly compraCancelando = signal<string | null>(null);
   readonly puedeCancelar = computed(() => this.auth.tieneAlgunRol(['CLIENTE', 'ADMIN', 'TAQUILLA']));
@@ -58,7 +62,6 @@ export class MisCompras {
     if (this.cargando() || this.compraCancelando() || nuevaPagina < 0 || nuevaPagina >= this.totalPaginas()) return;
     this.pagina.set(nuevaPagina);
     this.limpiarConfirmacion();
-    this.mensaje.set('');
     this.encabezado().nativeElement.focus({ preventScroll: true });
     await this.cargarCompras();
   }
@@ -74,8 +77,7 @@ export class MisCompras {
       this.conservarCompra();
       return;
     }
-    this.mensaje.set('');
-    this.errorCancelacion.set('');
+    this.limpiarConfirmacion();
     this.origenCancelacion = origen;
     this.compraPendiente.set(codigo);
     afterNextRender(() => this.conservar()?.nativeElement.focus(), { injector: this.injector });
@@ -90,34 +92,38 @@ export class MisCompras {
   }
 
   private limpiarConfirmacion(): void {
+    const codigo = this.compraPendiente();
+    if (codigo !== null) this.avisos.cerrar(`cancelar-compra-${codigo}`);
     this.compraPendiente.set(null);
-    this.errorCancelacion.set('');
     this.origenCancelacion = undefined;
   }
 
   async cancelarCompra(compra: CompraResumen): Promise<void> {
     if (this.compraCancelando() || this.compraPendiente() !== compra.codCompra) return;
+    const claveAviso = `cancelar-compra-${compra.codCompra}`;
     if (!this.esCancelable(compra)) {
-      this.errorCancelacion.set('Esta compra ya no se puede cancelar.');
+      this.avisos.mostrar(claveAviso, 'error', 'Esta compra ya no se puede cancelar.');
       return;
     }
     this.compraCancelando.set(compra.codCompra);
-    this.errorCancelacion.set('');
-    this.mensaje.set('');
+    this.avisos.cerrar(claveAviso);
     try {
-      await firstValueFrom(this.comprasApi.cancelarCompra(compra.codCompra));
+      await firstValueFrom(this.comprasApi.cancelarCompra(compra.codCompra).pipe(takeUntilDestroyed(this.destroyRef)));
+      if (this.destroyRef.destroyed) return;
       this.limpiarConfirmacion();
       this.compras.update(compras => compras.map(actual =>
         actual.codCompra === compra.codCompra ? { ...actual, estado: false } : actual,
       ));
-      this.mensaje.set(`La compra ${compra.codCompra} se ha cancelado.`);
+      this.avisos.mostrar(claveAviso, 'exito', `La compra ${compra.codCompra} se ha cancelado.`);
       afterNextRender(() => {
         const titulo = this.titulosCompras().find(({ nativeElement }) => nativeElement.dataset['compra'] === compra.codCompra);
         (titulo ?? this.encabezado()).nativeElement.focus();
       }, { injector: this.injector });
       await this.cargarCompras(false);
     } catch (error) {
-      this.errorCancelacion.set(this.mensajeDeError(error, 'No se pudo cancelar la compra. Inténtalo de nuevo.'));
+      if (!this.destroyRef.destroyed) {
+        this.avisos.mostrar(claveAviso, 'error', this.mensajeDeError(error, 'No se pudo cancelar la compra. Inténtalo de nuevo.'));
+      }
     } finally { this.compraCancelando.set(null); }
   }
 

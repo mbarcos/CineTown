@@ -1,0 +1,33 @@
+<div class="sr-only" role="status" aria-atomic="false" aria-relevant="additions">
+  @for (aviso of avisos.visibles(); track aviso.id) {
+    @if (aviso.tipo === 'exito') {
+      <span>{{ aviso.mensaje }}</span>
+    }
+  }
+</div>
+<div class="sr-only" role="alert" aria-atomic="false" aria-relevant="additions">
+  @for (aviso of avisos.visibles(); track aviso.id) {
+    @if (aviso.tipo === 'error') {
+      <span>{{ aviso.mensaje }}</span>
+    }
+  }
+</div>
+
+<ol class="avisos" [class.en-dialogo]="enDialogo()" aria-label="Notificaciones"
+  (mouseenter)="punteroDentro.set(true)" (mouseleave)="punteroDentro.set(false)"
+  (focusin)="entrarConFoco($event)" (focusout)="salirConFoco($event)">
+  @for (aviso of avisos.visibles(); track aviso.id) {
+    <li #tarjeta class="toast" [class.error]="aviso.tipo === 'error'" animate.leave="salida">
+      @if (aviso.tipo === 'error') {
+        <svg lucideCircleAlert class="icono" aria-hidden="true"></svg>
+      } @else {
+        <svg lucideCircleCheck class="icono" aria-hidden="true"></svg>
+      }
+      <p>{{ aviso.mensaje }}</p>
+      <button class="cerrar" type="button" aria-label="Cerrar notificación"
+        (click)="cerrar(aviso.clave, $event)">
+        <svg lucideX aria-hidden="true"></svg>
+      </button>
+    </li>
+  }
+</ol>

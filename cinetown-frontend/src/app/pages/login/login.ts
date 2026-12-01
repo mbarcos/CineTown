@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import {
   FormBuilder,
   Validators,
@@ -7,7 +7,9 @@ import {
 import { CommonModule } from '@angular/common';
 import {Router, ActivatedRoute, RouterLink} from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../services/authService';
+import { Notificaciones } from '../../services/notificaciones';
 
 @Component({
   selector: 'app-login',
@@ -26,9 +28,10 @@ export class Login {
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private readonly avisos = inject(Notificaciones);
+  private readonly destroyRef = inject(DestroyRef);
 
   enviando = signal(false);
-  mensajeError = signal<string | null>(null);
 
   // Formulario
   formulario = this.fb.nonNullable.group({
@@ -54,8 +57,8 @@ export class Login {
     }
 
     this.enviando.set(true);
-    this.mensajeError.set(null);
-    this.authService.login(this.formulario.getRawValue()).subscribe({
+    this.avisos.cerrar('login');
+    this.authService.login(this.formulario.getRawValue()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
 
         this.enviando.set(false);
@@ -70,6 +73,7 @@ export class Login {
             ? returnUrl
             : '/';
 
+        this.avisos.mostrar('login', 'exito', 'Has iniciado sesión.');
         this.router.navigateByUrl(destino);
 
       },
@@ -77,16 +81,9 @@ export class Login {
       error: (error: HttpErrorResponse) => {
         this.enviando.set(false);
 
-        if (error.status === 401) {
-          this.mensajeError.set(
-            'Nombre de usuario o contraseña incorrectos'
-          );
-
-        } else {
-          this.mensajeError.set(
-            'Ha ocurrido un error al iniciar sesión'
-          );
-        }
+        this.avisos.mostrar('login', 'error', error.status === 401
+          ? 'Nombre de usuario o contraseña incorrectos.'
+          : 'No se pudo iniciar sesión. Inténtalo de nuevo.');
       }
     });
 

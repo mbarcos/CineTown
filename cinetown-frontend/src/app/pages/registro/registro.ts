@@ -1,8 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/authService';
+import { Notificaciones } from '../../services/notificaciones';
 import { passwordsIguales } from '../../shared/validadores/passwords-iguales.validator';
 
 @Component({
@@ -15,9 +17,10 @@ export class RegistroComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly avisos = inject(Notificaciones);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly enviando = signal(false);
-  readonly mensajeError = signal<string | null>(null);
 
   // Mismas restricciones que RegistroRequest del backend
   readonly formulario = this.fb.nonNullable.group(
@@ -36,21 +39,27 @@ export class RegistroComponent {
     }
 
     this.enviando.set(true);
-    this.mensajeError.set(null);
+    this.avisos.cerrar('registro');
 
     // confirmarPassword es solo de interfaz: no se envía al backend
     const { nombreUsuario, password } = this.formulario.getRawValue();
 
-    this.authService.registrar({ nombreUsuario, password }).subscribe({
-      next: () => this.router.navigate(['/']),
+    this.authService.registrar({ nombreUsuario, password }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.avisos.mostrar('registro', 'exito', 'Tu cuenta se ha creado.');
+        void this.router.navigate(['/']);
+      },
       error: (err: HttpErrorResponse) => {
-        this.mensajeError.set(this.extraerMensaje(err));
+        this.avisos.mostrar('registro', 'error', this.extraerMensaje(err));
         this.enviando.set(false);
       },
     });
   }
 
   private extraerMensaje(err: HttpErrorResponse): string {
-    return err.error?.error ?? 'No se pudo completar el registro. Inténtalo de nuevo.';
+    const mensaje: unknown = err.error?.error;
+    return typeof mensaje === 'string' && mensaje.trim()
+      ? mensaje
+      : 'No se pudo completar el registro. Inténtalo de nuevo.';
   }
 }

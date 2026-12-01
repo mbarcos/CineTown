@@ -2,7 +2,6 @@
   display: block;
   --divisor: rgb(var(--color-tinte-neutro) / 11%);
   --texto-error: color-mix(in srgb, var(--color-error) 58%, var(--color-texto));
-  --texto-exito: color-mix(in srgb, var(--color-exito) 70%, var(--color-texto));
 }
 
 .gestion-sesiones {
@@ -83,7 +82,7 @@ fieldset { gap: 1.125rem; }
   align-items: start;
 }
 
-label, .columnas {
+label {
   font-size: var(--text-14);
   font-weight: 550;
 }
@@ -100,7 +99,7 @@ input, select {
 
 .campo-precio input { max-width: 9rem; }
 
-.acciones {
+.acciones-editor {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
@@ -126,7 +125,7 @@ input, select {
   padding: 1rem var(--agenda-espacio);
 }
 
-.fecha-agenda, .estado, .pelicula p, .columnas {
+.fecha-agenda, .estado, .pelicula p {
   color: var(--color-texto-secundario);
 }
 
@@ -135,47 +134,14 @@ input, select {
 .fecha-agenda::first-letter { text-transform: uppercase; }
 .filtro-fecha { width: min(100%, 10.5rem); }
 
-.columnas, .sesion {
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr) 6.5rem 5rem;
-  align-items: center;
-  gap: clamp(0.5rem, 1.3vw, 1.25rem);
-  padding-inline: var(--agenda-espacio);
-}
-
-.columnas {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  padding-block: 0.625rem;
-  border-block-start: 1px solid var(--divisor);
-  background: var(--vidrio-solido);
-}
-
-.columnas span:last-child, .plazas { text-align: end; }
-
-.sesion {
-  min-height: 4.75rem;
-  padding-block: 0.75rem;
-  border-block-start: 1px solid var(--divisor);
-}
-
-.sesion:last-child { border-block-end: 1px solid var(--divisor); }
-.sesion:has(:focus-visible) { background: var(--vidrio-fila); }
-.sesion[aria-current='true'] { background: var(--vidrio-franja); }
-
-@media (hover: hover) and (pointer: fine) {
-  .sesion:not([aria-current='true']):hover { background: var(--vidrio-fila); }
-}
-
 .horario, .plazas, .pelicula p, input { font-variant-numeric: tabular-nums; }
 .horario, .plazas { white-space: nowrap; }
 .horario, h3 { font-weight: 600; }
 .pelicula { overflow-wrap: anywhere; }
-.pelicula p { font-size: var(--text-14); }
+.pelicula h3 { font-size: var(--text-18); font-weight: 650; }
+.pelicula p { font-weight: 400; }
 .agotada { color: var(--texto-error); }
 
-.boton-editar { justify-self: end; }
 .leyenda-movil { display: none; }
 
 .estado {
@@ -184,10 +150,10 @@ input, select {
 }
 
 .formulario-estado { margin-block-start: 1rem; }
-.error, .exito { font-size: var(--text-14); }
-.error { color: var(--texto-error); }
-.exito { color: var(--texto-exito); }
-.aviso:not(:empty) { margin-block-start: 1rem; }
+.error {
+  color: var(--texto-error);
+  font-size: var(--text-14);
+}
 
 .agenda {
   --agenda-espacio: clamp(0.875rem, 1.75vw, 1.5rem);
@@ -199,17 +165,12 @@ input, select {
   overflow: clip;
 }
 
-.aviso-agenda:not(:empty) { margin: 0 var(--agenda-espacio) 0.5rem; }
-
 .agenda-cuerpo {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-color: var(--color-scroll) transparent;
-  scrollbar-gutter: stable;
-  scroll-padding-block-start: 2.625rem;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
 }
 
-.agenda-cuerpo:focus-visible { outline-offset: -3px; }
 .agenda-cuerpo > .estado { padding-inline: var(--agenda-espacio); }
 .agenda-cuerpo > .boton { margin: 0 var(--agenda-espacio) 1rem; }
 
@@ -218,20 +179,12 @@ input, select {
   .cabecera-pagina { margin-block-end: 1rem; }
   .editor { padding: 1rem; }
   fieldset { gap: 0.75rem; }
-  .acciones { margin-block-start: 1rem; }
+  .acciones-editor { margin-block-start: 1rem; }
 }
 
-@media (max-width: 35rem) {
-  .columnas, .plazas .capacidad { display: none; }
+@container (width <= 46rem) {
+  .plazas .capacidad { display: none; }
   .leyenda-movil { display: inline; }
-
-  .sesion {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem 0.75rem;
-  }
-
-  .plazas { grid-area: 1 / 2; }
-  .boton-editar { grid-area: 2 / 2; }
 }
 
 @media (max-width: 23rem) {
@@ -241,5 +194,5 @@ input, select {
 @media (max-height: 31.99rem) {
   .gestion-sesiones { block-size: auto; }
   .agenda { contain: none; }
-  .agenda-cuerpo { max-block-size: max(12rem, 60svh); }
+  .agenda-cuerpo app-tabla-registros { max-block-size: max(12rem, 60svh); }
 }

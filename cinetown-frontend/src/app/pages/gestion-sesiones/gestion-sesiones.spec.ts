@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { Notificaciones } from '../../services/notificaciones';
 import { PeliculaService } from '../../services/peliculaService';
 import { SesionService } from '../../services/sesionService';
 import { GestionSesiones } from './gestion-sesiones';
@@ -63,8 +64,10 @@ describe('Gestión de sesiones', () => {
     respuesta.next();
     await fixture.whenStable();
     expect(agenda).toHaveBeenCalledTimes(2);
-    expect(pagina.querySelector('.aviso[role="status"]')?.textContent?.trim())
-      .toBe(editar ? 'Cambios guardados.' : 'Sesión programada.');
+    expect(TestBed.inject(Notificaciones).visibles()).toMatchObject([{
+      tipo: 'exito',
+      mensaje: editar ? 'Cambios guardados.' : 'Sesión programada.',
+    }]);
     expect(pagina.querySelector<HTMLInputElement>('#agenda-fecha')?.value).toBe(fecha);
   });
 });

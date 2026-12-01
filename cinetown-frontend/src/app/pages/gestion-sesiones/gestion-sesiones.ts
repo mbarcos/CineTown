@@ -2,13 +2,20 @@ import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { FieldState, FormField, form, min, required, submit, validate } from '@angular/forms/signals';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LucidePencil } from '@lucide/angular';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { PeliculaResponse } from '../../models/pelicula-detalle.model';
 import { Sala } from '../../models/sala.model';
 import { SesionGestion } from '../../models/sesion.model';
 import { PeliculaService } from '../../services/peliculaService';
 import { SesionRequest, SesionService } from '../../services/sesionService';
+import { Notificaciones } from '../../services/notificaciones';
 import { Selector } from '../../components/selector/selector';
+import { TablaRegistros } from '../../components/tabla-registros/tabla-registros';
+import { Toasts } from '../../components/toasts/toasts';
+
+const AVISO_EDICION = 'guardar-sesion';
 
 interface SesionFormModel {
   peliculaId: string;
@@ -56,19 +63,23 @@ function descomponerFechaHora(valor: string): { fecha: string; hora: string } {
 @Component({
   selector: 'app-gestion-sesiones',
   standalone: true,
-  imports: [Selector, FormField, NgTemplateOutlet],
+  imports: [TablaRegistros, LucidePencil, Selector, FormField, NgTemplateOutlet, Toasts],
+  providers: [Notificaciones],
   templateUrl: './gestion-sesiones.html',
   styleUrl: './gestion-sesiones.scss',
 })
 export class GestionSesiones {
   private readonly sesionesApi = inject(SesionService);
   private readonly peliculasApi = inject(PeliculaService);
+  private readonly avisos = inject(Notificaciones, { skipSelf: true });
+  private readonly avisosDialogo = inject(Notificaciones);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly elementoFormulario = viewChild.required<ElementRef<HTMLFormElement>>('elementoFormulario');
   private readonly tituloFormulario = viewChild.required<ElementRef<HTMLHeadingElement>>('tituloFormulario');
   private readonly dialogoEditor = viewChild<ElementRef<HTMLDialogElement>>('dialogoEditor');
   private readonly tituloAgenda = viewChild.required<ElementRef<HTMLHeadingElement>>('tituloAgenda');
-  private readonly agendaCuerpo = viewChild.required<ElementRef<HTMLElement>>('agendaCuerpo');
+  private readonly agendaCuerpo = viewChild('agendaCuerpo', { read: ElementRef<HTMLElement> });
   private readonly botonGuardar = viewChild.required<ElementRef<HTMLButtonElement>>('botonGuardar');
   private origenFormulario: HTMLButtonElement | undefined;
 
@@ -102,8 +113,6 @@ export class GestionSesiones {
   readonly sesionEditadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
-  readonly mensaje = signal('');
-  readonly mensajeError = signal('');
   readonly errorCarga = signal('');
   readonly modoCompacto = signal(false);
 
@@ -132,7 +141,6 @@ export class GestionSesiones {
   );
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const consulta = window.matchMedia?.('(width <= 59rem), (height < 48rem)');
       if (!consulta) return;
@@ -145,7 +153,7 @@ export class GestionSesiones {
       };
       actualizarModo();
       consulta.addEventListener('change', actualizarModo);
-      destroyRef.onDestroy(() => consulta.removeEventListener('change', actualizarModo));
+      this.destroyRef.onDestroy(() => consulta.removeEventListener('change', actualizarModo));
     });
     void this.cargarDatos();
   }
@@ -178,7 +186,7 @@ export class GestionSesiones {
 
   actualizarFechaListado(evento: Event): void {
     this.fechaListado.set((evento.target as HTMLInputElement).value);
-    this.agendaCuerpo().nativeElement.scrollTop = 0;
+    this.reiniciarDesplazamientoAgenda();
   }
 
   reintentarCarga(): void {
@@ -209,13 +217,12 @@ export class GestionSesiones {
 
   editar(sesion: SesionGestion, origen: HTMLButtonElement): void {
     if (this.guardando()) return;
-    this.mensaje.set('');
-    this.mensajeError.set('');
+    this.limpiarAvisoEdicion();
     let partesFechaHora: { fecha: string; hora: string };
     try {
       partesFechaHora = descomponerFechaHora(sesion.fechaHoraInicio);
     } catch (error) {
-      this.mensajeError.set(this.mensajeDelError(error, 'No se pudo cargar la hora de esta sesión.'));
+      this.notificarErrorEdicion(this.mensajeDelError(error, 'No se pudo cargar la hora de esta sesión.'));
       this.mostrarFormulario();
       return;
     }
@@ -256,11 +263,15 @@ export class GestionSesiones {
     else this.tituloFormulario().nativeElement.focus();
   }
 
+  private reiniciarDesplazamientoAgenda(): void {
+    const tabla = this.agendaCuerpo()?.nativeElement;
+    if (tabla) tabla.scrollTop = 0;
+  }
+
   private restablecerFormulario(): void {
     this.origenFormulario = undefined;
     this.sesionEditadaId.set(null);
-    this.mensaje.set('');
-    this.mensajeError.set('');
+    this.limpiarAvisoEdicion();
     this.formulario().reset({
       peliculaId: String(this.peliculas().find(pelicula => pelicula.activo)?.id ?? ''),
       fecha: fechaMananaLocal(),
@@ -270,11 +281,20 @@ export class GestionSesiones {
     });
   }
 
+  private limpiarAvisoEdicion(): void {
+    this.avisos.cerrar(AVISO_EDICION);
+    this.avisosDialogo.cerrar(AVISO_EDICION);
+  }
+
+  private notificarErrorEdicion(mensaje: string): void {
+    const avisos = this.modoCompacto() ? this.avisosDialogo : this.avisos;
+    avisos.mostrar(AVISO_EDICION, 'error', mensaje);
+  }
+
   async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
     if (!this.puedeGuardar()) return;
-    this.mensaje.set('');
-    this.mensajeError.set('');
+    this.limpiarAvisoEdicion();
     const guardado = await submit(this.formulario, async () => {
       this.botonGuardar().nativeElement.focus();
       this.guardando.set(true);
@@ -287,22 +307,22 @@ export class GestionSesiones {
       };
       try {
         const id = this.sesionEditadaId();
-        if (id === null) {
-          await firstValueFrom(this.sesionesApi.programarSesion(solicitud));
-        } else {
-          await firstValueFrom(this.sesionesApi.modificarSesion(id, solicitud));
-        }
+        const peticion = id === null
+          ? this.sesionesApi.programarSesion(solicitud)
+          : this.sesionesApi.modificarSesion(id, solicitud);
+        await firstValueFrom(peticion.pipe(takeUntilDestroyed(this.destroyRef)));
+        if (this.destroyRef.destroyed) return;
         this.restablecerFormulario();
         this.fechaListado.set(datos.fecha);
-        this.agendaCuerpo().nativeElement.scrollTop = 0;
-        this.mensaje.set(id === null ? 'Sesión programada.' : 'Cambios guardados.');
+        this.reiniciarDesplazamientoAgenda();
         if (this.modoCompacto()) {
           this.dialogoEditor()?.nativeElement.close();
           this.tituloAgenda().nativeElement.focus();
         }
+        this.avisos.mostrar(AVISO_EDICION, 'exito', id === null ? 'Sesión programada.' : 'Cambios guardados.');
         await this.cargarDatos();
       } catch (error) {
-        this.mensajeError.set(this.mensajeDelError(error));
+        if (!this.destroyRef.destroyed) this.notificarErrorEdicion(this.mensajeDelError(error));
       } finally {
         this.guardando.set(false);
       }

@@ -1,0 +1,12 @@
+<table class="tabla-registros" role="table" [attr.aria-label]="etiqueta()">
+  <thead role="rowgroup">
+    <tr role="row">
+      @for (columna of columnas(); track columna.titulo) {
+        <th scope="col" role="columnheader" [class]="columna.alineacion ?? ''">{{ columna.titulo }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    <ng-content />
+  </tbody>
+</table>

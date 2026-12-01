@@ -1,17 +1,21 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideArrowLeft, LucideArrowRight, LucidePencil, LucidePlus, LucideSearch, LucideSlidersHorizontal } from '@lucide/angular';
 import { catchError, finalize, map, Observable, of, Subscription, switchMap, timer } from 'rxjs';
 import { PeliculaCardComponent } from '../../components/pelicula-card/pelicula-card';
 import { PeliculaResponse } from '../../models/pelicula-detalle.model';
 import { BusquedaCartel, PeliculaRequest, PeliculaService } from '../../services/peliculaService';
+import { Notificaciones } from '../../services/notificaciones';
 import { Selector } from '../../components/selector/selector';
+
+import { TablaRegistros } from '../../components/tabla-registros/tabla-registros';
 
 @Component({
   selector: 'app-gestion-peliculas',
   standalone: true,
   imports: [
+    TablaRegistros,
     Selector,
     ReactiveFormsModule, PeliculaCardComponent,
     LucideArrowLeft, LucideArrowRight, LucidePencil, LucidePlus, LucideSearch, LucideSlidersHorizontal,
@@ -26,6 +30,8 @@ export class GestionPeliculas {
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
   private readonly injector = inject(Injector);
   private readonly peliculasApi = inject(PeliculaService);
+  private readonly avisos = inject(Notificaciones);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly formBuilder = inject(FormBuilder);
   private origenEdicion?: HTMLButtonElement;
 
@@ -48,7 +54,7 @@ export class GestionPeliculas {
   readonly filtrosVisibles = signal(false);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
-  readonly mensajeError = signal('');
+  readonly errorCarga = signal('');
   readonly formularioVisible = signal(false);
   private readonly peliculaEditada = signal<PeliculaResponse | null>(null);
   readonly peliculaEditadaId = computed(() => this.peliculaEditada()?.id ?? null);
@@ -115,18 +121,18 @@ export class GestionPeliculas {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.consulta?.unsubscribe());
+    this.destroyRef.onDestroy(() => this.consulta?.unsubscribe());
     this.cargarDatos();
-    this.peliculasApi.getGeneros().subscribe({
+    this.peliculasApi.getGeneros().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: generos => this.generos.set(generos),
-      error: () => this.mensajeError.set('No se pudieron cargar los géneros disponibles.'),
+      error: () => this.avisos.mostrar('generos', 'error', 'No se pudieron cargar los géneros disponibles.'),
     });
   }
 
   cargarDatos(origen?: HTMLButtonElement): void {
     this.consulta?.unsubscribe();
     this.cargando.set(true);
-    this.mensajeError.set('');
+    this.errorCarga.set('');
     const params: Record<string, string | number | boolean> = {
       page: this.pagina(), size: 10, texto: this.busqueda().trim(), genero: this.filtroGenero(),
     };
@@ -156,7 +162,7 @@ export class GestionPeliculas {
         this.total.set(0);
         this.totalPaginas.set(0);
         this.cargando.set(false);
-        this.mensajeError.set('No se pudieron cargar las películas. Inténtalo de nuevo.');
+        this.errorCarga.set('No se pudieron cargar las películas.');
       },
     });
   }
@@ -194,7 +200,7 @@ export class GestionPeliculas {
 
   private abrirFormulario(origen: HTMLButtonElement): void {
     this.origenEdicion = origen;
-    this.mensajeError.set('');
+    this.avisos.cerrar('guardar-pelicula');
     this.formularioVisible.set(true);
     afterNextRender({ write: () => this.enfocar(this.tituloFormulario()?.nativeElement) }, { injector: this.injector });
   }
@@ -227,32 +233,37 @@ export class GestionPeliculas {
     };
     const id = this.peliculaEditadaId();
     this.guardando.set(true);
-    this.mensajeError.set('');
+    this.avisos.cerrar('guardar-pelicula');
     const solicitud: Observable<unknown> = id === null
       ? this.peliculasApi.crearPelicula(datos)
       : this.peliculasApi.actualizarPelicula(id, datos);
 
-    solicitud.pipe(finalize(() => this.guardando.set(false))).subscribe({
+    solicitud.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.guardando.set(false))).subscribe({
       next: () => {
+        this.avisos.mostrar('guardar-pelicula', 'exito', id === null ? 'Película creada.' : 'Cambios guardados.');
         this.cerrarFormulario();
         this.cargarDatos();
       },
-      error: () => this.mensajeError.set('No se pudo guardar la película. Revisa los datos e inténtalo de nuevo.'),
+      error: () => this.avisos.mostrar('guardar-pelicula', 'error', 'No se pudo guardar la película. Revisa los datos e inténtalo de nuevo.'),
     });
   }
 
   cambiarCartelera(pelicula: PeliculaResponse, origen: HTMLButtonElement): void {
-    this.mensajeError.set('');
-    this.peliculasApi.cambiarEstadoCartelera(pelicula.id).subscribe({
-      next: () => this.cargarDatos(origen),
-      error: () => this.mensajeError.set(`No se pudo actualizar la cartelera de «${pelicula.titulo}».`),
+    const claveAviso = `cartelera-${pelicula.id}`;
+    this.avisos.cerrar(claveAviso);
+    this.peliculasApi.cambiarEstadoCartelera(pelicula.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.avisos.mostrar(claveAviso, 'exito', `Se actualizó el estado de «${pelicula.titulo}» en cartelera.`);
+        this.cargarDatos(origen);
+      },
+      error: () => this.avisos.mostrar(claveAviso, 'error', `No se pudo actualizar la cartelera de «${pelicula.titulo}».`),
     });
   }
 
   cancelarEdicion(): void {
     this.cerrarFormulario(this.origenEdicion);
     this.peliculaEditada.set(null);
-    this.mensajeError.set('');
+    this.avisos.cerrar('guardar-pelicula');
   }
 
   private cerrarFormulario(origen?: HTMLButtonElement): void {
