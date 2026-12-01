@@ -1,8 +1,6 @@
-@reference "../../../styles.scss";
-
 :host {
   display: block;
-  --texto-error: color-mix(in srgb, theme(--color-error) 57%, var(--color-texto));
+  --texto-error: color-mix(in srgb, var(--color-error) 57%, var(--color-texto));
 }
 
 .pagina-compra {

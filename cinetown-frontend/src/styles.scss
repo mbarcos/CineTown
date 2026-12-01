@@ -28,6 +28,7 @@
 
   --color-texto: #fff4f1;
   --color-texto-secundario: #d8bec9;
+  --color-texto-sobre-primario: #fff4f1;
 
   --color-exito: #35C759;
   --color-aviso: #F5C451;
@@ -54,11 +55,17 @@
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
-    scrollbar-color: #896879 var(--color-fondo);
+    scrollbar-color: var(--color-scroll) var(--color-fondo);
   }
 
   :root {
     --ancho-pagina: min(82rem, calc(100% - 2 * clamp(1rem, 4vw, 4rem)));
+    --color-scroll: #896879;
+    --color-texto-sobre-acento: #17121a;
+    --color-texto-sobre-cartel: #fff4f1;
+    --color-acento-hover: #fac0cb;
+    --color-acento-activo: #e798a9;
+    --color-tinte-neutro: 255 255 255;
     --linea-superficie: rgb(251 218 232 / 17%);
     --vidrio-luz: radial-gradient(ellipse at 22% 0%, #391e2b, #24192a 42%, transparent 72%);
     --vidrio-solido: #271d29;
@@ -68,6 +75,8 @@
     --vidrio-control-fondo: #352739;
     --vidrio-control-hover: #423045;
     --vidrio-control-activo: #4e374f;
+    --vidrio-control-borde: rgb(246 231 233 / 36%);
+    --vidrio-control-borde-hover: rgb(246 231 233 / 48%);
     --vidrio-campo-fondo: #1c141e;
     --vidrio-campo-foco: #2e2131;
     --vidrio-campo-borde: rgb(251 218 232 / 48%);
@@ -80,7 +89,50 @@
     --vidrio-seleccion-hover: #70344c;
     --vidrio-seleccion-activo: #7d3952;
     --vidrio-navegacion-fondo: #2b1f2c;
+    --vidrio-navegacion-borde: rgb(251 218 232 / 26%);
+    --vidrio-navegacion-sombra: rgb(0 0 0 / 20%);
     --vidrio-desenfoque: none;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --color-fondo: #faf6f4;
+    --color-superficie: #fffafa;
+    --color-superficie-2: #f0e2e7;
+    --color-texto: #281c27;
+    --color-texto-secundario: #624956;
+    --color-acento-suave: #f2d5dd;
+    --color-acento-hover: #ecc4d0;
+    --color-acento-activo: #e6b5c5;
+    --color-texto-sobre-acento: #62223b;
+    --color-exito: #18613f;
+    --color-aviso: #80500f;
+    --color-error: #a22343;
+    --color-info: #28559c;
+    --color-scroll: #977183;
+    --color-tinte-neutro: 73 48 61;
+    --linea-superficie: #d9c4cc;
+    --vidrio-luz: radial-gradient(ellipse at 22% 0%, #f5e1e4, #faf0ef 42%, transparent 72%);
+    --vidrio-solido: #fffafa;
+    --vidrio-modal-fondo: #fff8f8;
+    --vidrio-superficie-fondo: #f5e9ec;
+    --vidrio-control-fondo: #f8eef0;
+    --vidrio-control-hover: #f0e0e6;
+    --vidrio-control-activo: #ead4de;
+    --vidrio-control-borde: #9e7c8e;
+    --vidrio-control-borde-hover: #937382;
+    --vidrio-campo-fondo: #fffdfc;
+    --vidrio-campo-foco: #fffdfc;
+    --vidrio-campo-borde: #a48291;
+    --vidrio-franja: #f5e8ec;
+    --vidrio-fila: #f7edf0;
+    --vidrio-rojo-borde: #992741;
+    --vidrio-seleccion-fondo: #f3dbe3;
+    --vidrio-seleccion-hover: #eed0db;
+    --vidrio-seleccion-activo: #e9c2d0;
+    --vidrio-navegacion-fondo: #fff8f8;
+    --vidrio-navegacion-borde: #ddc5ce;
+    --vidrio-navegacion-sombra: rgb(83 28 54 / 8%);
   }
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -103,6 +155,13 @@
         --vidrio-seleccion-activo: rgb(187 66 101 / 65%);
         --vidrio-navegacion-fondo: rgb(43 30 44 / 88%);
         --vidrio-desenfoque: blur(22px) saturate(135%);
+      }
+
+      :root[data-theme='light'] {
+        --vidrio-panel-fondo: rgb(255 250 250 / 90%);
+        --vidrio-modal-fondo: rgb(255 248 248 / 94%);
+        --vidrio-campo-reflejo: none;
+        --vidrio-navegacion-fondo: rgb(255 248 248 / 91%);
       }
     }
   }
@@ -128,7 +187,7 @@
 
   ::selection {
     background: var(--color-primario-hover);
-    color: var(--color-texto);
+    color: var(--color-texto-sobre-primario);
   }
 }
 
@@ -189,7 +248,7 @@ app-root:has(> :is(app-login, app-registro)) {
 }
 
 @utility btn-primary {
-  @apply text-texto font-medium text-16 px-5 py-2.5 rounded-lg;
+  @apply text-texto-sobre-primario font-medium text-16 px-5 py-2.5 rounded-lg;
 }
 
 @utility btn-secondary {
@@ -226,7 +285,7 @@ app-root:has(> :is(app-login, app-registro)) {
   }
 
   :is(.vidrio-control, .btn-primary, .btn-secondary, .vidrio-campo) {
-    border: 1px solid var(--vidrio-borde, rgb(246 231 233 / 36%));
+    border: 1px solid var(--vidrio-borde, var(--vidrio-control-borde));
     border-radius: 0.5rem;
     background-color: var(--vidrio-relleno, var(--vidrio-control-fondo));
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -280,6 +339,7 @@ app-root:has(> :is(app-login, app-registro)) {
     --vidrio-hover: var(--color-primario-hover);
     --vidrio-activo: var(--color-primario-activo);
     --vidrio-borde: var(--vidrio-rojo-borde);
+    color: var(--color-texto-sobre-primario);
     box-shadow: inset 0 1px rgb(255 255 255 / 16%);
     -webkit-backdrop-filter: var(--vidrio-desenfoque);
     backdrop-filter: var(--vidrio-desenfoque);
@@ -323,10 +383,10 @@ app-root:has(> :is(app-login, app-registro)) {
 
   .chip-filtro:is([aria-pressed='true'], input:checked + .chip-filtro) {
     --vidrio-relleno: var(--color-acento-suave);
-    --vidrio-hover: #fac0cb;
-    --vidrio-activo: #e798a9;
+    --vidrio-hover: var(--color-acento-hover);
+    --vidrio-activo: var(--color-acento-activo);
     --vidrio-borde: transparent;
-    color: var(--color-fondo);
+    color: var(--color-texto-sobre-acento);
     font-weight: 600;
   }
 
@@ -356,7 +416,7 @@ app-root:has(> :is(app-login, app-registro)) {
   @media (hover: hover) and (pointer: fine) {
     :is(.vidrio-control, .btn-primary, .btn-secondary):hover:not(:disabled, [aria-disabled='true']) {
       background-color: var(--vidrio-hover, var(--vidrio-control-hover));
-      border-color: var(--vidrio-borde, rgb(246 231 233 / 48%));
+      border-color: var(--vidrio-borde, var(--vidrio-control-borde-hover));
     }
 
     .vidrio-campo:hover:not(:disabled, :focus) {
@@ -475,6 +535,12 @@ app-root:has(> :is(app-login, app-registro)) {
     --vidrio-campo-desenfoque: none;
     --vidrio-campo-reflejo: none;
     --vidrio-desenfoque: none;
+  }
+
+  :root[data-theme='light'] {
+    --linea-superficie: #795a69;
+    --vidrio-campo-borde: #795a69;
+    --vidrio-navegacion-borde: var(--linea-superficie);
   }
 }
 

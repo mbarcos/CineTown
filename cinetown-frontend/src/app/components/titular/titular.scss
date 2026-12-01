@@ -165,7 +165,7 @@
 .carrusel__cta {
   border-radius: 0.5rem;
   background: var(--color-primario);
-  color: var(--color-texto);
+  color: var(--color-texto-sobre-primario);
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {

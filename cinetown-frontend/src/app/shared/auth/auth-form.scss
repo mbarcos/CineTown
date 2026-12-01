@@ -31,13 +31,13 @@
 
 .form-group small {
   @apply text-14;
-  color: #f4a5ad;
+  color: var(--color-error);
 }
 
 /* --- Error del servidor o de autenticación ---------------------------- */
 .error {
   @apply text-texto text-14 rounded-md p-4 mb-5;
-  border: 1px solid rgb(238 147 158 / 46%);
+  border: 1px solid color-mix(in srgb, var(--color-error) 46%, transparent);
   background: var(--vidrio-seleccion-fondo);
 }
 
@@ -47,7 +47,7 @@
 }
 
 .auth-links a {
-  color: #a8c5ff;
+  color: var(--color-info);
   @apply font-medium hover:underline
   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info;
 }

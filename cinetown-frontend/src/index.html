@@ -1,7 +1,17 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Restaura la paleta antes del primer pintado.
+    try {
+      if (localStorage.getItem('cinetown_theme') === 'light') {
+        document.documentElement.dataset.theme = 'light';
+      }
+    } catch {
+      // Si el almacenamiento está bloqueado, se usa la paleta predeterminada.
+    }
+  </script>
   <meta name="description" content="Consulta las películas en cartelera y sus próximas sesiones en CineTown.">
   <title>CineTown | Cartelera</title>
   <base href="/">

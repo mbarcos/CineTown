@@ -1,6 +1,6 @@
 :host {
   display: block;
-  --divisor: rgb(255 255 255 / 11%);
+  --divisor: rgb(var(--color-tinte-neutro) / 11%);
   --texto-error: color-mix(in srgb, var(--color-error) 58%, var(--color-texto));
   --texto-exito: color-mix(in srgb, var(--color-exito) 70%, var(--color-texto));
 }
@@ -204,7 +204,7 @@ input, select {
 .agenda-cuerpo {
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  scrollbar-color: #83778a transparent;
+  scrollbar-color: var(--color-scroll) transparent;
   scrollbar-gutter: stable;
   scroll-padding-block-start: 2.625rem;
 }

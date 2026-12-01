@@ -48,6 +48,18 @@
           Cerrar sesión
         </button>
       }
+      <button
+        class="encabezado_tema"
+        type="button"
+        role="switch"
+        aria-label="Tema claro"
+        [attr.aria-checked]="tema.actual() === 'light'"
+        [attr.title]="tema.actual() === 'light' ? 'Activar tema oscuro' : 'Activar tema claro'"
+        (click)="tema.alternar()"
+      >
+        <svg lucideSun class="encabezado_tema-sol" aria-hidden="true"></svg>
+        <svg lucideMoon class="encabezado_tema-luna" aria-hidden="true"></svg>
+      </button>
     </div>
 
   </nav>

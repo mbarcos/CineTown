@@ -46,7 +46,7 @@ select {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-  border-block-end: 1px solid rgb(255 255 255 / 10%);
+  border-block-end: 1px solid rgb(var(--color-tinte-neutro) / 10%);
   background-color: var(--vidrio-franja);
   padding: 1rem 1.5rem;
 }
@@ -80,7 +80,7 @@ h2 {
 }
 
 .metrica + .metrica {
-  border-inline-start: 1px solid rgb(255 255 255 / 13%);
+  border-inline-start: 1px solid rgb(var(--color-tinte-neutro) / 13%);
   padding-inline-start: 1.5rem;
 }
 
@@ -126,7 +126,7 @@ h2 {
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
-  border: 2px solid rgb(255 255 255 / 25%);
+  border: 2px solid rgb(var(--color-tinte-neutro) / 25%);
   border-block-start-color: var(--color-error);
   border-radius: 50%;
 }
@@ -183,7 +183,7 @@ h2 {
 
   .metrica + .metrica {
     border-inline-start: 0;
-    border-block-start: 1px solid rgb(255 255 255 / 13%);
+    border-block-start: 1px solid rgb(var(--color-tinte-neutro) / 13%);
     padding: 1rem 0 0;
   }
 

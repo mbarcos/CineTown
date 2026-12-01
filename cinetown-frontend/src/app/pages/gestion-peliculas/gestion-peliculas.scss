@@ -3,8 +3,8 @@
 :host {
   display: block;
   --divisor: var(--linea-superficie);
-  --texto-error: color-mix(in srgb, theme(--color-error) 55%, var(--color-texto));
-  --texto-exito: color-mix(in srgb, theme(--color-exito) 70%, var(--color-texto));
+  --texto-error: color-mix(in srgb, var(--color-error) 55%, var(--color-texto));
+  --texto-exito: color-mix(in srgb, var(--color-exito) 70%, var(--color-texto));
 }
 
 .gestion {

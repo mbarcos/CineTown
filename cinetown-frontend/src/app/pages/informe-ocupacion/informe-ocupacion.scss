@@ -80,7 +80,7 @@ thead {
 th,
 td {
   padding: 0.875rem 1.25rem;
-  border-block-end: 1px solid rgb(255 255 255 / 10%);
+  border-block-end: 1px solid rgb(var(--color-tinte-neutro) / 10%);
   font-size: var(--text-14);
   text-align: start;
 }
@@ -145,9 +145,9 @@ tbody tr:last-child td {
   white-space: nowrap;
 }
 
-.alto { color: #64d89a; }
-.medio { color: #f0b85b; }
-.bajo { color: #efa0a8; }
+.alto { color: var(--color-exito); }
+.medio { color: var(--color-aviso); }
+.bajo { color: var(--color-error); }
 .sin-ventas .porcentaje { color: var(--color-texto-secundario); }
 
 .barra {
@@ -155,7 +155,7 @@ tbody tr:last-child td {
   flex: 1;
   block-size: 0.5rem;
   border-radius: 999px;
-  background: rgb(255 255 255 / 14%);
+  background: rgb(var(--color-tinte-neutro) / 14%);
 }
 
 .barra-valor {
@@ -188,7 +188,7 @@ tbody tr:last-child td {
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
-  border: 2px solid rgb(255 255 255 / 25%);
+  border: 2px solid rgb(var(--color-tinte-neutro) / 25%);
   border-block-start-color: var(--color-error);
   border-radius: 50%;
 }
