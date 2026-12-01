@@ -2,6 +2,11 @@
   <a class="volver" routerLink="/">Volver a la cartelera</a>
 
   @if (pelicula(); as p) {
+    @if (p.cartelUrl && p.cartelUrl !== cartelNoDisponible()) {
+      <div class="detalle__fondo" aria-hidden="true">
+        <img [src]="p.cartelUrl" alt="" />
+      </div>
+    }
     <div class="detalle" appEntradaMotion>
       <div class="poster" [style.background]="fondoPoster(p.id)" aria-hidden="true">
         @if (p.cartelUrl && p.cartelUrl !== cartelNoDisponible()) {

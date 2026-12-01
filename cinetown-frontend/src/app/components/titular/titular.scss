@@ -50,8 +50,8 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, var(--color-fondo), transparent 34%, transparent 66%, var(--color-fondo)),
-      linear-gradient(0deg, var(--color-fondo), transparent 24%, transparent 76%, var(--color-fondo));
+      linear-gradient(90deg, var(--color-fondo) 4%, color-mix(in srgb, var(--color-fondo) 72%, transparent) 28%, transparent 50%, color-mix(in srgb, var(--color-fondo) 72%, transparent) 72%, var(--color-fondo) 96%),
+      linear-gradient(0deg, var(--color-fondo) 4%, color-mix(in srgb, var(--color-fondo) 72%, transparent) 24%, transparent 52%, color-mix(in srgb, var(--color-fondo) 42%, transparent) 76%, var(--color-fondo) 98%);
     content: '';
   }
 
