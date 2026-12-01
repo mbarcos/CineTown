@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { PeliculaResponse } from '../../models/pelicula-detalle.model';
@@ -18,6 +18,9 @@ export class Recaudacion {
 
   readonly peliculas = signal<PeliculaResponse[]>([]);
   readonly peliculaId = signal<number | null>(null);
+  readonly peliculaSeleccionada = computed(
+    () => this.peliculas().find((pelicula) => pelicula.id === this.peliculaId()) ?? null,
+  );
   readonly recaudacion = signal<RecaudacionPelicula | null>(null);
   readonly cargandoPeliculas = signal(true);
   readonly cargandoRecaudacion = signal(false);

@@ -1,4 +1,9 @@
 <main class="pagina-recaudacion">
+  @if (peliculaSeleccionada()?.cartelUrl; as cartelUrl) {
+    <div class="fondo-pelicula" aria-hidden="true">
+      <img [src]="cartelUrl" alt="" />
+    </div>
+  }
   <header class="cabecera">
     <h1>Recaudación por película</h1>
     <label class="selector-pelicula">
