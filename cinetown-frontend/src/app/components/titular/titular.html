@@ -17,6 +17,11 @@
       (touchstart)="alIniciarTouch($event)"
       (touchend)="alFinalizarTouch($event)"
     >
+      @if (peliculaActiva(); as activa) {
+        <div class="carrusel__fondo" aria-hidden="true">
+          <img [src]="activa.cartelUrl" alt="" />
+        </div>
+      }
       <div class="carrusel__ventana">
         <div
           class="carrusel__pista"

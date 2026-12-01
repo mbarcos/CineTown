@@ -48,6 +48,10 @@ export class TitularComponent {
     return ((this.indiceActual() % total) + total) % total;
   });
 
+  protected readonly peliculaActiva = computed(
+    () => this.peliculasValidas()[this.indiceSeguro()] ?? null,
+  );
+
   protected readonly pausado = computed(
     () => this.enHover() || this.enFoco() || this.pausaManual()
   );

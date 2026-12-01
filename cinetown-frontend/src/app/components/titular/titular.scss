@@ -31,12 +31,43 @@
 }
 
 .carrusel {
+  position: relative;
+  isolation: isolate;
   margin-block-start: 1rem;
   border-block-end: 1px solid var(--linea-superficie);
   padding-block-end: 0.75rem;
 }
 
+.carrusel__fondo {
+  position: absolute;
+  z-index: 0;
+  inset: 0 -1rem -3rem;
+  overflow: hidden;
+  opacity: 0.55;
+  pointer-events: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--color-fondo), transparent 34%, transparent 66%, var(--color-fondo)),
+      linear-gradient(0deg, var(--color-fondo), transparent 24%, transparent 76%, var(--color-fondo));
+    content: '';
+  }
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+    filter: blur(1.25rem) saturate(0.8);
+    transform: scale(1.06);
+  }
+}
+
 .carrusel__ventana {
+  position: relative;
+  z-index: 1;
   overflow: clip;
 }
 
@@ -137,6 +168,8 @@
 }
 
 .carrusel__controles {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
