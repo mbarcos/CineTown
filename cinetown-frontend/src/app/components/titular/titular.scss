@@ -67,7 +67,7 @@
 .carrusel__poster-marco {
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  border: 1px solid var(--linea-superficie);
+  box-shadow: var(--sombra-tarjeta);
   border-radius: 0.75rem;
   background: var(--color-superficie-2);
 }

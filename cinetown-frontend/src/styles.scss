@@ -30,10 +30,10 @@
   --color-texto-secundario: #bdbbb2;
   --color-texto-sobre-primario: #fff7ef;
 
-  --color-exito: #9fbd9c;
+  --color-exito: #1dca12;
   --color-aviso: #e2bd78;
-  --color-error: #ed9e91;
-  --color-info: #9ebdce;
+  --color-error: #ff1010;
+  --color-info: #9ccadf;
 
   /* --- Tipografía ------------------------------------------------------ */
   --font-sans: "Source Sans 3", system-ui, "Segoe UI", sans-serif;
@@ -80,10 +80,9 @@
     --vidrio-control-activo: #3e4651;
     --vidrio-control-borde: #80858c;
     --vidrio-control-borde-hover: #9ca2aa;
-    --vidrio-campo-fondo: #191c21;
-    --vidrio-campo-foco: #242a33;
-    --vidrio-campo-borde: #80858c;
-    --vidrio-campo-sombra: none;
+    --sombra-tarjeta: 0 2px 6px rgb(0 0 0 / 24%);
+    --vidrio-campo-fondo: #292d34;
+    --vidrio-campo-foco: #30363e;
     --vidrio-campo-desenfoque: none;
     --vidrio-franja: #292e36;
     --vidrio-fila: #262b32;
@@ -129,10 +128,9 @@
     --vidrio-control-activo: #ead4de;
     --vidrio-control-borde: #9e7c8e;
     --vidrio-control-borde-hover: #937382;
-    --vidrio-campo-fondo: #fffdfc;
-    --vidrio-campo-foco: #fffdfc;
-    --vidrio-campo-borde: #a48291;
-    --vidrio-campo-sombra: inset 0 1px rgb(246 231 233 / 8%);
+    --sombra-tarjeta: 0 2px 6px rgb(51 32 41 / 12%);
+    --vidrio-campo-fondo: #f0e7eb;
+    --vidrio-campo-foco: #f6eef1;
     --vidrio-franja: #f5e8ec;
     --vidrio-fila: #f7edf0;
     --vidrio-rojo-borde: #992741;
@@ -239,7 +237,7 @@ app-root:has(> :is(app-login, app-registro)) {
 @layer components {
   .vidrio-panel,
   .vidrio-superficie {
-    border: 1px solid var(--linea-superficie);
+    box-shadow: var(--sombra-tarjeta);
     border-radius: 1rem;
   }
 
@@ -268,13 +266,12 @@ app-root:has(> :is(app-login, app-registro)) {
 
   .vidrio-campo {
     --vidrio-relleno: var(--vidrio-campo-fondo);
-    --vidrio-borde: var(--vidrio-campo-borde);
+    --vidrio-borde: transparent;
     min-inline-size: 0;
     max-inline-size: 100%;
     min-block-size: 3rem;
     border-radius: 0.75rem;
     padding: 0.625rem 0.875rem;
-    box-shadow: var(--vidrio-campo-sombra);
     -webkit-backdrop-filter: var(--vidrio-campo-desenfoque);
     backdrop-filter: var(--vidrio-campo-desenfoque);
     color: var(--color-texto);
@@ -295,11 +292,9 @@ app-root:has(> :is(app-login, app-registro)) {
 
   .vidrio-campo:focus {
     --vidrio-relleno: var(--vidrio-campo-foco);
-    --vidrio-borde: var(--color-info);
   }
 
   .vidrio-campo:disabled {
-    --vidrio-borde: var(--linea-superficie);
     color: var(--color-texto-secundario);
     cursor: not-allowed;
   }
@@ -394,7 +389,7 @@ app-root:has(> :is(app-login, app-registro)) {
     }
 
     .vidrio-campo:hover:not(:disabled, :focus) {
-      --vidrio-borde: color-mix(in srgb, var(--vidrio-campo-borde), var(--color-texto) 20%);
+      --vidrio-relleno: var(--vidrio-campo-foco);
     }
   }
 
@@ -497,6 +492,10 @@ app-root:has(> :is(app-login, app-registro)) {
   }
 }
 
+@media (prefers-contrast: more), (forced-colors: active) {
+  .vidrio-campo { --vidrio-borde: currentColor; }
+}
+
 @media (prefers-contrast: more) {
   :root {
     --linea-superficie: #aaa;
@@ -504,14 +503,12 @@ app-root:has(> :is(app-login, app-registro)) {
     --vidrio-modal-fondo: var(--vidrio-solido);
     --vidrio-campo-fondo: var(--color-fondo);
     --vidrio-campo-foco: var(--vidrio-solido);
-    --vidrio-campo-borde: #bfbfbf;
     --vidrio-campo-desenfoque: none;
     --vidrio-desenfoque: none;
   }
 
   :root[data-theme='light'] {
     --linea-superficie: #795a69;
-    --vidrio-campo-borde: #795a69;
   }
 }
 

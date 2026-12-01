@@ -39,7 +39,7 @@
   aspect-ratio: 2 / 3;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--linea-superficie);
+  box-shadow: var(--sombra-tarjeta);
   border-radius: 0.75rem;
 }
 

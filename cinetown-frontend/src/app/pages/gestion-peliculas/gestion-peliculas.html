@@ -1,7 +1,7 @@
 <main class="gestion">
   <header class="cabecera flex flex-wrap items-center justify-between gap-x-6 gap-y-1 mb-3">
     <h1>Gestión de películas</h1>
-    <button #nuevaPelicula class="accion-texto nueva-pelicula" type="button" (click)="iniciarNuevaPelicula(nuevaPelicula)">
+    <button #nuevaPelicula class="btn-primary inline-flex min-h-11 items-center gap-2 cursor-pointer touch-manipulation" type="button" (click)="iniciarNuevaPelicula(nuevaPelicula)">
       <svg lucidePlus class="size-4 shrink-0" aria-hidden="true"></svg>
       Nueva película
     </button>
@@ -162,16 +162,16 @@
     </div>
 
     @if (mensajeError() && !formularioVisible()) { <p class="error my-3" role="alert">{{ mensajeError() }}</p> }
-    <div class="tabla-catalogo vidrio-panel">
+    <div class="tabla-catalogo">
       @if (cargando()) {
-        <p class="estado p-4" role="status">Cargando películas…</p>
+        <p class="estado vidrio-panel p-4" role="status">Cargando películas…</p>
       } @else if (resultados.length === 0) {
         @if (!mensajeError()) {
-          <p class="estado p-4">{{ hayFiltros() ? 'No se encontraron películas con estos filtros.' : 'El catálogo está vacío.' }}</p>
+          <p class="estado vidrio-panel p-4">{{ hayFiltros() ? 'No se encontraron películas con estos filtros.' : 'El catálogo está vacío.' }}</p>
         }
       } @else {
         <div class="tabla-scroll overflow-auto overscroll-y-contain scroll-pt-9 focus-visible:-outline-offset-3" role="region" aria-label="Listado de películas" tabindex="0">
-          <table class="w-full border-collapse text-start" role="table" aria-label="Películas">
+          <table class="tabla-registros w-full" role="table" aria-label="Películas">
             <thead role="rowgroup">
               <tr role="row">
                 <th scope="col" role="columnheader">Película</th>
@@ -189,17 +189,17 @@
                     <span class="anio block wrap-anywhere font-normal tabular-nums">{{ pelicula.anio }} · {{ pelicula.clasificacion }} · {{ pelicula.generos.join(' · ') }}</span>
                   </th>
                   <td role="cell" class="duracion">{{ pelicula.duracion }} min</td>
-                  <td role="cell">
+                  <td role="cell" class="columna-estado">
                     <span [class.en-cartelera]="pelicula.activo">{{ pelicula.activo ? 'En cartelera' : 'Fuera de cartelera' }}</span>
                   </td>
                   <td role="cell" class="columna-acciones">
                     <div class="acciones">
-                      <button #editarPelicula class="accion-texto" type="button" [attr.aria-label]="'Editar ' + pelicula.titulo"
+                      <button #editarPelicula class="accion-texto accion-editar" type="button" [attr.aria-label]="'Editar ' + pelicula.titulo"
                         (click)="editar(pelicula, editarPelicula)">
                         <svg lucidePencil class="size-4 shrink-0" aria-hidden="true"></svg>
                         Editar
                       </button>
-                      <button #cambiarEstado class="accion-texto" type="button" [attr.aria-label]="accionCartelera + ': ' + pelicula.titulo"
+                      <button #cambiarEstado class="accion-texto accion-cartelera" type="button" [attr.aria-label]="accionCartelera + ': ' + pelicula.titulo"
                         (click)="cambiarCartelera(pelicula, cambiarEstado)">{{ accionCartelera }}</button>
                     </div>
                   </td>
@@ -210,7 +210,7 @@
         </div>
       }
       @if (totalPaginas() > 1) {
-        <nav class="paginacion flex flex-wrap items-center justify-center gap-3 px-3.5 border-t border-(--divisor) text-texto-secundario text-14 tabular-nums" aria-label="Páginas del catálogo">
+        <nav class="paginacion flex flex-wrap items-center justify-end gap-2 text-texto-secundario text-14 tabular-nums" aria-label="Páginas del catálogo">
           <button type="button" class="place-items-center touch-manipulation text-texto enabled:cursor-pointer disabled:opacity-50"
             aria-label="Página anterior" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">
             <svg lucideArrowLeft class="size-5" aria-hidden="true"></svg>
