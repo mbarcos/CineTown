@@ -1,6 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { LucideArrowLeft, LucideArrowRight } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
+import { Selector } from '../../components/selector/selector';
+import { TablaRegistros } from '../../components/tabla-registros/tabla-registros';
 import { OcupacionPorSesion, SesionService } from '../../services/sesionService';
 
 function fechaLocal(fecha: Date): string {
@@ -13,6 +16,7 @@ function fechaLocal(fecha: Date): string {
 @Component({
   selector: 'app-informe-ocupacion',
   standalone: true,
+  imports: [Selector, TablaRegistros, LucideArrowLeft, LucideArrowRight],
   templateUrl: './informe-ocupacion.html',
   styleUrl: './informe-ocupacion.scss',
 })
@@ -25,15 +29,40 @@ export class InformeOcupacion {
   readonly sesiones = signal<OcupacionPorSesion[]>([]);
   readonly cargando = signal(false);
   readonly error = signal('');
+  readonly pelicula = signal('');
+  readonly sala = signal('');
+  readonly ordenarPorOcupacion = signal(false);
+  readonly peliculasDisponibles = computed(() =>
+    [...new Set(this.sesiones().map((sesion) => sesion.titulo))].sort((a, b) => a.localeCompare(b, 'es')));
+  readonly salasDisponibles = computed(() =>
+    [...new Set(this.sesiones().map((sesion) => sesion.numeroSala))].sort((a, b) => a - b));
+  readonly sesionesFiltradas = computed(() => {
+    const pelicula = this.pelicula();
+    const sala = this.sala();
+    const coincidencias = this.sesiones().filter((sesion) =>
+      (!pelicula || sesion.titulo === pelicula) && (!sala || sesion.numeroSala === Number(sala)));
+    if (this.ordenarPorOcupacion()) {
+      coincidencias.sort((a, b) => b.porcentajeOcupacion - a.porcentajeOcupacion);
+    }
+    return coincidencias;
+  });
+  private readonly sesionesPorPagina = 8;
+  readonly pagina = linkedSignal({ source: this.sesionesFiltradas, computation: () => 0 });
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.sesionesFiltradas().length / this.sesionesPorPagina));
+  readonly sesionesVisibles = computed(() => {
+    const inicio = this.pagina() * this.sesionesPorPagina;
+    return this.sesionesFiltradas().slice(inicio, inicio + this.sesionesPorPagina);
+  });
   readonly ocupacionMedia = computed(() => {
-    const sesiones = this.sesiones();
+    const sesiones = this.sesionesFiltradas();
     if (sesiones.length === 0) return 0;
     return sesiones.reduce((suma, sesion) => suma + sesion.porcentajeOcupacion, 0) / sesiones.length;
   });
   readonly entradasVendidas = computed(() =>
-    this.sesiones().reduce((total, sesion) => total + sesion.entradasVendidas, 0));
+    this.sesionesFiltradas().reduce((total, sesion) => total + sesion.entradasVendidas, 0));
   readonly aforoTotal = computed(() =>
-    this.sesiones().reduce((total, sesion) => total + sesion.capacidad, 0));
+    this.sesionesFiltradas().reduce((total, sesion) => total + sesion.capacidad, 0));
 
   constructor() { void this.cargarInforme(this.fecha()); }
 
@@ -41,6 +70,8 @@ export class InformeOcupacion {
     const nuevaFecha = (evento.target as HTMLInputElement).value;
     if (nuevaFecha === this.fecha()) return;
     this.fecha.set(nuevaFecha);
+    this.pelicula.set('');
+    this.sala.set('');
     if (!nuevaFecha) {
       this.solicitudActual++;
       this.sesiones.set([]);
@@ -49,6 +80,10 @@ export class InformeOcupacion {
       return;
     }
     void this.cargarInforme(nuevaFecha);
+  }
+
+  irAPagina(pagina: number): void {
+    if (pagina >= 0 && pagina < this.totalPaginas()) this.pagina.set(pagina);
   }
 
   async cargarInforme(fechaSolicitada: string): Promise<void> {

@@ -1,10 +1,38 @@
 <main class="pagina-informe">
   <header class="cabecera">
     <h1>Ocupación de sesiones</h1>
-    <label class="campo-fecha">
-      <span>Fecha del informe</span>
-      <input class="vidrio-campo" type="date" [value]="fecha()" (input)="actualizarFecha($event)" />
-    </label>
+    <div class="filtros">
+      <label class="campo-fecha">
+        <span>Fecha del informe</span>
+        <input class="vidrio-campo" type="date" [value]="fecha()" (input)="actualizarFecha($event)" />
+      </label>
+      <label>
+        Película
+        <select appSelector [disabled]="sesiones().length === 0" #filtroPelicula [value]="pelicula()" (change)="pelicula.set(filtroPelicula.value)">
+          <option value="">Todas las películas</option>
+          @for (titulo of peliculasDisponibles(); track titulo) {
+            <option [value]="titulo">{{ titulo }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Sala
+        <select appSelector [disabled]="sesiones().length === 0" #filtroSala [value]="sala()" (change)="sala.set(filtroSala.value)">
+          <option value="">Todas las salas</option>
+          @for (numero of salasDisponibles(); track numero) {
+            <option [value]="numero">Sala {{ numero }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Orden
+        <select appSelector [disabled]="sesiones().length === 0" #orden [value]="ordenarPorOcupacion() ? 'ocupacion' : 'hora'"
+          (change)="ordenarPorOcupacion.set(orden.value === 'ocupacion')">
+          <option value="hora">Horario</option>
+          <option value="ocupacion">Mayor a menor ocupación</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   @if (error()) {
@@ -22,54 +50,67 @@
       <p>Prueba con otro día para consultar su ocupación.</p>
     </section>
   } @else if (fechaConsultada()) {
-    <div class="resumen">
-      <p><strong>{{ porcentaje(ocupacionMedia()) }}</strong> de ocupación media</p>
-      <p>{{ entradasVendidas() }} {{ entradasVendidas() === 1 ? 'entrada vendida' : 'entradas vendidas' }} · Aforo total de {{ aforoTotal() }} · {{ sesiones().length }} {{ sesiones().length === 1 ? 'sesión' : 'sesiones' }}</p>
-    </div>
-
-    <section class="tabla-panel vidrio-panel">
-      <div class="tabla-scroll" role="region" aria-label="Ocupación por sesión" tabindex="0">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Sesión</th>
-              <th scope="col">Sala</th>
-              <th scope="col" class="numerico">Aforo</th>
-              <th scope="col" class="numerico">Vendidas</th>
-              <th scope="col">Ocupación</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (sesion of sesiones(); track sesion.sesionId) {
-              <tr>
-                <th scope="row" class="sesion-titulo">
-                  <div class="sesion-datos">
-                    <time [attr.datetime]="sesion.fechaHoraInicio">{{ horaLegible(sesion.fechaHoraInicio) }}</time>
-                    <span>{{ sesion.titulo }}</span>
-                  </div>
-                </th>
-                <td class="sala">Sala {{ sesion.numeroSala }}</td>
-                <td class="numerico">{{ sesion.capacidad }}</td>
-                <td class="numerico vendidas">{{ sesion.entradasVendidas }}</td>
-                <td class="ocupacion-celda">
-                  <div class="ocupacion-valor" [class.sin-ventas]="sesion.entradasVendidas === 0">
-                    <span class="porcentaje" [class]="'porcentaje ' + nivelOcupacion(sesion.porcentajeOcupacion)">
-                      {{ porcentaje(sesion.porcentajeOcupacion) }}
-                    </span>
-                    <div class="barra" role="progressbar"
-                      [attr.aria-label]="'Ocupación de ' + sesion.titulo"
-                      [attr.aria-valuenow]="sesion.porcentajeOcupacion"
-                      aria-valuemin="0" aria-valuemax="100">
-                      <span [class]="'barra-valor ' + nivelOcupacion(sesion.porcentajeOcupacion)"
-                        [style.width]="anchoBarra(sesion.porcentajeOcupacion)"></span>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+    @if (sesionesFiltradas().length === 0) {
+      <section class="estado-vacio vidrio-panel" role="status">
+        <h2>No hay sesiones con esos filtros</h2>
+        <p>Selecciona otra película o sala.</p>
+      </section>
+    } @else {
+      <div class="resumen" aria-live="polite">
+        <p><strong>{{ porcentaje(ocupacionMedia()) }}</strong> de ocupación media</p>
+        <p>{{ entradasVendidas() }} {{ entradasVendidas() === 1 ? 'entrada vendida' : 'entradas vendidas' }} · Aforo total de {{ aforoTotal() }} · {{ sesionesFiltradas().length }} {{ sesionesFiltradas().length === 1 ? 'sesión' : 'sesiones' }}</p>
       </div>
-    </section>
+
+      <app-tabla-registros etiqueta="Ocupación por sesión"
+        [columnas]="[{ titulo: 'Sesión' }, { titulo: 'Sala' },
+          { titulo: 'Aforo', alineacion: 'derecha' }, { titulo: 'Vendidas', alineacion: 'derecha' },
+          { titulo: 'Ocupación' }]">
+        @for (sesion of sesionesVisibles(); track sesion.sesionId) {
+          <tr role="row">
+            <th scope="row" role="rowheader" class="sesion-titulo identidad">
+              <div class="sesion-datos">
+                <time [attr.datetime]="sesion.fechaHoraInicio">{{ horaLegible(sesion.fechaHoraInicio) }}</time>
+                <span>{{ sesion.titulo }}</span>
+              </div>
+            </th>
+            <td role="cell" class="sala fila-completa">Sala {{ sesion.numeroSala }}</td>
+            <td role="cell" class="derecha inicio-movil numerico">
+              <span class="etiqueta-movil" aria-hidden="true">Aforo </span>{{ sesion.capacidad }}
+            </td>
+            <td role="cell" class="derecha inicio-movil numerico vendidas">
+              <span class="etiqueta-movil" aria-hidden="true">Vendidas </span>{{ sesion.entradasVendidas }}
+            </td>
+            <td role="cell" class="ocupacion-celda fila-completa">
+              <div class="ocupacion-valor" [class.sin-ventas]="sesion.entradasVendidas === 0">
+                <span class="etiqueta-movil" aria-hidden="true">Ocupación</span>
+                <span class="porcentaje" [class]="'porcentaje ' + nivelOcupacion(sesion.porcentajeOcupacion)">
+                  {{ porcentaje(sesion.porcentajeOcupacion) }}
+                </span>
+                <div class="barra" role="progressbar"
+                  [attr.aria-label]="'Ocupación de ' + sesion.titulo"
+                  [attr.aria-valuenow]="sesion.porcentajeOcupacion"
+                  aria-valuemin="0" aria-valuemax="100">
+                  <span [class]="'barra-valor ' + nivelOcupacion(sesion.porcentajeOcupacion)"
+                    [style.width]="anchoBarra(sesion.porcentajeOcupacion)"></span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        }
+      </app-tabla-registros>
+      @if (totalPaginas() > 1) {
+        <nav class="paginacion" aria-label="Páginas de ocupación">
+          <button type="button" aria-label="Página anterior" [disabled]="pagina() === 0"
+            (click)="irAPagina(pagina() - 1)">
+            <svg lucideArrowLeft class="size-5" aria-hidden="true"></svg>
+          </button>
+          <span role="status">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+          <button type="button" aria-label="Página siguiente" [disabled]="pagina() + 1 >= totalPaginas()"
+            (click)="irAPagina(pagina() + 1)">
+            <svg lucideArrowRight class="size-5" aria-hidden="true"></svg>
+          </button>
+        </nav>
+      }
+    }
   }
 </main>
