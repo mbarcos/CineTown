@@ -64,6 +64,10 @@ export class SesionService {
     return this.http.put<void>(`${this.apiUrl}/sesiones/${id}`, sesion);
   }
 
+  eliminarSesion(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/sesiones/${id}`);
+  }
+
   consultarOcupacion(fecha: string): Observable<OcupacionPorSesion[]> {
     return this.http.get<OcupacionPorSesion[]>(`${this.apiUrl}/informes/ocupacion`, {
       params: { fecha },

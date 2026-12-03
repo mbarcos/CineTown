@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -55,6 +56,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleIllegalArgument(
             IllegalArgumentException ex) {
         return crearRespuesta(HttpStatus.CONFLICT, "Operación no válida", ex.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleTipoDeParametro(MethodArgumentTypeMismatchException ex) {
+        return crearRespuesta(HttpStatus.BAD_REQUEST, "Parámetro no válido",
+                "El valor del parámetro '" + ex.getName() + "' no es válido.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

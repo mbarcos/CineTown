@@ -8,6 +8,7 @@ import com.safa.cinetown.servicios.SesionService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -28,6 +29,12 @@ public class SesionController {
             @PathVariable Integer id,
             @Valid @RequestBody SesionRequest request) {
         service.modificarSesion(id, request);
+    }
+
+    @DeleteMapping("/sesiones/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarSesion(@PathVariable Integer id) {
+        service.eliminarSesion(id);
     }
 
     @GetMapping("/sesiones/gestion")

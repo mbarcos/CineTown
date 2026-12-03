@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,6 +22,12 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
 
     @Query("SELECT COALESCE(SUM(c.numEntradas), 0) FROM Compra c WHERE c.sesion.id = :sesionId AND c.estado = true")
     long cuentaEntradasActivasPorSesion(@Param("sesionId") Integer sesionId);
+
+    boolean existsBySesionIdAndEstadoTrue(Integer sesionId);
+
+    @Modifying
+    @Query("DELETE FROM Compra c WHERE c.sesion.id = :sesionId AND c.estado = false")
+    void eliminarCanceladasPorSesion(@Param("sesionId") Integer sesionId);
 
     boolean existsByCodCompra(String codCompra);
 

@@ -150,6 +150,10 @@ public class SecurityConfig {
                                 "/sesiones/*")
                         .hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/sesiones/*")
+                        .hasRole("ADMIN")
+
                         // Consultar sesiones y sus detalles: público
                         .requestMatchers(HttpMethod.GET,
                                 "/sesiones",

@@ -47,7 +47,7 @@ h1 {
   padding: clamp(1rem, 2.5vw, 1.75rem);
 }
 
-.dialogo-editor {
+.dialogo {
   position: fixed;
   inset: 0;
   width: min(28rem, calc(100% - 2rem));
@@ -57,7 +57,7 @@ h1 {
   color: var(--color-texto);
 }
 
-.dialogo-editor::backdrop { background: rgb(0 0 0 / 60%); }
+.dialogo::backdrop { background: rgb(0 0 0 / 60%); }
 
 h2 {
   width: fit-content;
@@ -130,7 +130,6 @@ input, select {
 }
 
 .fecha-agenda { margin-block-start: 0.25rem; }
-.fecha-agenda:empty { display: none; }
 .fecha-agenda::first-letter { text-transform: uppercase; }
 
 .filtros-agenda {
@@ -143,6 +142,15 @@ input, select {
 .filtro-fecha { flex: 0 1 10.5rem; }
 .filtro-pelicula { flex: 1 1 10rem; }
 
+.quitar-fecha {
+  color: var(--color-texto-secundario);
+  font-size: var(--text-14);
+  text-decoration: underline;
+}
+
+.quitar-fecha[aria-disabled='false'] { cursor: pointer; }
+.quitar-fecha[aria-disabled='true'] { opacity: 0.55; }
+
 .horario, .plazas, .pelicula p, input { font-variant-numeric: tabular-nums; }
 .horario, .plazas { white-space: nowrap; }
 .horario, h3 { font-weight: 600; }
@@ -150,6 +158,7 @@ input, select {
 .pelicula h3 { font-size: var(--text-18); font-weight: 650; }
 .pelicula p { font-weight: 400; }
 .agotada { color: var(--texto-error); }
+.accion-eliminar { color: var(--texto-error); }
 
 .leyenda-movil { display: none; }
 

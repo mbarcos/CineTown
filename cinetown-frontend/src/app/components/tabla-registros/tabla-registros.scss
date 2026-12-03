@@ -58,7 +58,7 @@ app-tabla-registros {
   .derecha { text-align: end; }
   .acciones { inline-size: 1%; text-align: end; white-space: nowrap; }
 
-  .accion-editar {
+  :is(.accion-editar, .accion-eliminar) {
     display: inline-grid;
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
@@ -68,16 +68,16 @@ app-tabla-registros {
     touch-action: manipulation;
   }
 
-  .accion-editar:enabled { cursor: pointer; }
-  .accion-editar:disabled { opacity: 0.55; }
-  .accion-editar:active:enabled { background-color: var(--vidrio-control-activo); }
+  :is(.accion-editar, .accion-eliminar):enabled { cursor: pointer; }
+  :is(.accion-editar, .accion-eliminar):disabled { opacity: 0.55; }
+  :is(.accion-editar, .accion-eliminar):active:enabled { background-color: var(--vidrio-control-activo); }
 
   @media (hover: hover) and (pointer: fine) {
-    .accion-editar:hover:enabled { background-color: var(--vidrio-control-hover); }
+    :is(.accion-editar, .accion-eliminar):hover:enabled { background-color: var(--vidrio-control-hover); }
   }
 
   @media (width > 50rem) and (pointer: fine) {
-    .accion-editar { min-block-size: 2.25rem; }
+    :is(.accion-editar, .accion-eliminar) { min-block-size: 2.25rem; }
   }
 
   @container (width <= 46rem) {

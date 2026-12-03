@@ -49,7 +49,7 @@ public class SesionService {
 
     @Transactional
     public void modificarSesion(Integer id, SesionRequest request) {
-        Sesion sesion = repository.findById(id)
+        Sesion sesion = repository.encuentraPorIdParaActualizar(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la sesión"));
         validarFechaFutura(request.fechaHoraInicio());
         Pelicula pelicula = obtenerPeliculaParaModificar(request.peliculaId(), sesion.getPelicula().getId());
@@ -64,6 +64,17 @@ public class SesionService {
 
         mapper.actualizarEntidad(request, pelicula, sala, fin, sesion);
         repository.save(sesion);
+    }
+
+    @Transactional
+    public void eliminarSesion(Integer id) {
+        Sesion sesion = repository.encuentraPorIdParaActualizar(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la sesión"));
+        if (compraRepository.existsBySesionIdAndEstadoTrue(id)) {
+            throw new ConflictoException("No se puede eliminar la sesión porque tiene compras activas.");
+        }
+        compraRepository.eliminarCanceladasPorSesion(id);
+        repository.delete(sesion);
     }
 
     private void validarFechaFutura(LocalDateTime inicio) {

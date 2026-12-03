@@ -108,7 +108,7 @@
 
   <div class="contenido" [class.contenido-compacto]="modoCompacto()">
     @if (modoCompacto()) {
-      <dialog #dialogoEditor class="editor dialogo-editor vidrio-panel" aria-labelledby="titulo-formulario" (cancel)="cancelarFormulario($event)">
+      <dialog #dialogoEditor class="editor dialogo vidrio-panel" aria-labelledby="titulo-formulario" (cancel)="cancelarFormulario($event)">
         <ng-container [ngTemplateOutlet]="contenidoEditor" />
         <app-toasts [enDialogo]="true" />
       </dialog>
@@ -119,6 +119,7 @@
     }
 
     <section class="agenda" aria-labelledby="titulo-agenda">
+      @let fecha = fechaListado();
       <div class="agenda-cabecera">
         <div>
           <h2 #tituloAgenda id="titulo-agenda" tabindex="-1">Sesiones programadas</h2>
@@ -126,8 +127,13 @@
         </div>
         <div class="filtros-agenda">
           <div class="campo filtro-fecha">
-            <label for="agenda-fecha">Fecha de consulta</label>
-            <input id="agenda-fecha" class="vidrio-campo" type="date" [value]="fechaListado()" (input)="actualizarFechaListado($event)" />
+            <div class="flex items-center justify-between gap-1">
+              <label for="agenda-fecha">Fecha de consulta</label>
+              <button class="quitar-fecha" type="button" aria-label="Quitar filtro de fecha"
+                [attr.aria-disabled]="!fecha" (click)="actualizarFechaListado('')">Quitar</button>
+            </div>
+            <input #campoFecha id="agenda-fecha" class="vidrio-campo" type="date" [value]="fecha"
+              (input)="actualizarFechaListado(campoFecha.value)" />
           </div>
           <div class="campo filtro-pelicula">
             <label for="agenda-pelicula">Filtrar por película</label>
@@ -148,12 +154,8 @@
           @if (cargando()) {
             Cargando sesiones.
           } @else if (!errorCarga()) {
-            @if (fechaListado()) {
-              {{ sesionesDelDia().length }} {{ sesionesDelDia().length === 1 ? 'sesión programada' : 'sesiones programadas' }}
-              para el {{ fechaFormateada() }}.
-            } @else {
-              Selecciona una fecha para ver sus sesiones.
-            }
+            {{ sesionesVisibles().length }} {{ sesionesVisibles().length === 1 ? 'sesión programada' : 'sesiones programadas' }}
+            {{ fecha ? 'para el ' + fechaFormateada() : 'en todas las fechas' }}.
           }
         </p>
         @if (cargando()) {
@@ -161,19 +163,21 @@
         } @else if (errorCarga(); as error) {
           <p class="estado error" role="alert">{{ error }}</p>
           <button class="boton vidrio-control" type="button" (click)="reintentarCarga()">Volver a cargar</button>
-        } @else if (!fechaListado()) {
-          <p class="estado">Selecciona una fecha para ver sus sesiones.</p>
-        } @else if (!sesionesDelDia().length) {
+        } @else if (!sesionesVisibles().length) {
           <p class="estado">
-            {{ peliculaListado() ? 'No hay sesiones de esta película para la fecha seleccionada.' : 'No hay sesiones programadas para esta fecha.' }}
+            {{ peliculaListado() ? 'No hay sesiones de esta película' : 'No hay sesiones programadas' }}{{ fecha ? ' para la fecha seleccionada.' : '.' }}
           </p>
         } @else {
-          <app-tabla-registros #agendaCuerpo [etiqueta]="'Sesiones del ' + fechaFormateada()" region="Lista de sesiones"
+          <app-tabla-registros #agendaCuerpo [etiqueta]="fecha ? 'Sesiones del ' + fechaFormateada() : 'Sesiones de todas las fechas'" region="Lista de sesiones"
             [columnas]="[{ titulo: 'Horario' }, { titulo: 'Película' },
               { titulo: 'Plazas libres', alineacion: 'derecha' }, { titulo: 'Acciones', alineacion: 'acciones' }]">
-            @for (sesion of sesionesDelDia(); track sesion.id) {
+            @for (sesion of sesionesVisibles(); track sesion.id) {
+              @let fechaSesion = formatearFechaSesion(sesion.fechaHoraInicio);
               <tr role="row" [attr.aria-current]="sesion.id === sesionEditadaId() ? 'true' : null">
                 <td role="cell" class="horario fila-completa">
+                  @if (!fecha) {
+                    <time class="dia-sesion block font-normal" [attr.datetime]="sesion.fechaHoraInicio.slice(0, 10)">{{ fechaSesion }}</time>
+                  }
                   <span class="sr-only">De </span><time [attr.datetime]="sesion.fechaHoraInicio">{{ sesion.fechaHoraInicio.slice(11, 16) }}</time>
                   <span aria-hidden="true">–</span><span class="sr-only"> a </span>
                   <time [attr.datetime]="sesion.fechaHoraFin">{{ sesion.fechaHoraFin.slice(11, 16) }}</time>
@@ -192,8 +196,13 @@
                 <td role="cell" class="acciones">
                   <button #origen class="boton-editar accion-editar" title="Editar" type="button" [disabled]="guardando()"
                     (click)="editar(sesion, origen)"
-                    [attr.aria-label]="'Editar ' + sesion.titulo + ', sala ' + sesion.numeroSala + ', a las ' + sesion.fechaHoraInicio.slice(11, 16)">
+                    [attr.aria-label]="'Editar ' + sesion.titulo + ', sala ' + sesion.numeroSala + ', el ' + fechaSesion + ' a las ' + sesion.fechaHoraInicio.slice(11, 16)">
                     <svg lucidePencil class="size-4" aria-hidden="true"></svg>
+                  </button>
+                  <button class="accion-eliminar" title="Eliminar" type="button" aria-haspopup="dialog" [disabled]="guardando()"
+                    (click)="pedirEliminacion(sesion)"
+                    [attr.aria-label]="'Eliminar ' + sesion.titulo + ', sala ' + sesion.numeroSala + ', el ' + fechaSesion + ' a las ' + sesion.fechaHoraInicio.slice(11, 16)">
+                    <svg lucideTrash class="size-4" aria-hidden="true"></svg>
                   </button>
                 </td>
               </tr>
@@ -203,4 +212,25 @@
       </div>
     </section>
   </div>
+
+  <dialog #dialogoEliminar class="editor dialogo confirmacion-eliminar vidrio-panel"
+    aria-labelledby="titulo-eliminar" aria-describedby="detalle-eliminar" (cancel)="cancelarEliminacion($event)">
+    @if (sesionParaEliminar(); as sesion) {
+      <h2 id="titulo-eliminar">¿Eliminar esta sesión?</h2>
+      <div id="detalle-eliminar" class="text-texto-secundario wrap-anywhere">
+        <p><strong>{{ sesion.titulo }}</strong></p>
+        <p>Sala {{ sesion.numeroSala }} · {{ formatearFechaSesion(sesion.fechaHoraInicio) }} a las {{ sesion.fechaHoraInicio.slice(11, 16) }}</p>
+        <p>La eliminación es permanente e incluye las compras canceladas de esta sesión.</p>
+      </div>
+      @if (errorEliminar(); as error) {
+        <p class="error mt-3" role="alert">{{ error }}</p>
+      }
+      <div class="acciones-editor">
+        <button class="boton vidrio-control" type="button" autofocus [attr.aria-disabled]="eliminando()"
+          (click)="cancelarEliminacion()">Conservar sesión</button>
+        <button class="boton vidrio-control vidrio-primario" type="button" [attr.aria-disabled]="eliminando()"
+          (click)="eliminar()">{{ eliminando() ? 'Eliminando…' : 'Eliminar sesión' }}</button>
+      </div>
+    }
+  </dialog>
 </main>

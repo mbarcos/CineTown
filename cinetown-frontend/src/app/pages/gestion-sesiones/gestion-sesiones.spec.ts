@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,71 @@ import { SesionService } from '../../services/sesionService';
 import { GestionSesiones } from './gestion-sesiones';
 
 describe('Gestión de sesiones', () => {
+  it.each([false, true])('confirma el borrado una vez y refleja su resultado (conflicto: %s)', async (conflicto) => {
+    const sesion: SesionGestion = {
+      id: 42, peliculaId: 7, titulo: 'La llegada', salaId: 3, numeroSala: 2,
+      fechaHoraInicio: '2030-05-01T19:00:00', fechaHoraFin: '2030-05-01T21:00:00',
+      precioBase: 8, capacidad: 80, asientosLibres: 79,
+    };
+    const respuesta = new Subject<void>();
+    const eliminarSesion = vi.fn(() => respuesta);
+    TestBed.configureTestingModule({
+      imports: [GestionSesiones],
+      providers: [
+        { provide: PeliculaService, useValue: {
+          getPeliculasParaGestion: () => of([{ id: 7, titulo: 'La llegada', activo: true }]),
+        } },
+        { provide: SesionService, useValue: {
+          consultarSalas: () => of([{ id: 3, numero: 2, capacidad: 80 }]),
+          consultarSesionesParaGestion: () => of([sesion]),
+          eliminarSesion,
+        } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(GestionSesiones);
+    fixture.componentInstance.fechaListado.set('2030-05-01');
+    const pagina: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+    const dialogo = pagina.querySelector<HTMLDialogElement>('.confirmacion-eliminar')!;
+    // jsdom no implementa showModal() ni close().
+    dialogo.showModal ??= () => { dialogo.open = true; };
+    dialogo.close ??= () => { dialogo.open = false; };
+    const eliminar = pagina.querySelector<HTMLButtonElement>('.accion-eliminar')!;
+
+    eliminar.click();
+    await fixture.whenStable();
+    expect(dialogo.open).toBe(true);
+    dialogo.querySelector<HTMLButtonElement>('button[autofocus]')!.click();
+    expect(dialogo.open).toBe(false);
+    expect(eliminarSesion).not.toHaveBeenCalled();
+
+    eliminar.click();
+    await fixture.whenStable();
+    const confirmar = dialogo.querySelector<HTMLButtonElement>('.vidrio-primario')!;
+    confirmar.click();
+    confirmar.click();
+    expect(eliminarSesion).toHaveBeenCalledExactlyOnceWith(42);
+    expect(pagina.contains(eliminar)).toBe(true);
+
+    if (conflicto) {
+      respuesta.error(new HttpErrorResponse({
+        status: 409,
+        error: { detail: 'No se puede eliminar la sesión porque tiene compras activas.' },
+      }));
+      await fixture.whenStable();
+      expect(dialogo.open).toBe(true);
+      expect(dialogo.querySelector('[role="alert"]')?.textContent).toContain('tiene compras activas');
+      expect(pagina.contains(eliminar)).toBe(true);
+    } else {
+      respuesta.next();
+      await fixture.whenStable();
+      expect(dialogo.open).toBe(false);
+      expect(pagina.contains(eliminar)).toBe(false);
+      expect(document.activeElement).toBe(pagina.querySelector('#titulo-agenda'));
+    }
+  });
+
   it('combina los filtros de fecha y película usando las películas de la agenda', async () => {
     const sesion: SesionGestion = {
       id: 1, peliculaId: 7, titulo: 'La llegada', salaId: 3, numeroSala: 2,
@@ -60,6 +126,16 @@ describe('Gestión de sesiones', () => {
     filtro.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(titulosVisibles()).toEqual(['La llegada']);
+
+    filtro.value = '7';
+    filtro.dispatchEvent(new Event('change'));
+    pagina.querySelector<HTMLButtonElement>('.quitar-fecha')!.click();
+    await fixture.whenStable();
+    expect(fecha.value).toBe('');
+    expect(filtro.value).toBe('7');
+    expect(titulosVisibles()).toEqual(['La llegada', 'La llegada']);
+    expect(Array.from(pagina.querySelectorAll<HTMLTimeElement>('.dia-sesion'), dia => dia.dateTime))
+      .toEqual(['2030-05-01', '2030-05-02']);
     expect(consultarSesionesParaGestion).toHaveBeenCalledTimes(1);
   });
 

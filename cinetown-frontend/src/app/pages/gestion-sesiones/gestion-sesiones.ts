@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, I
 import { FieldState, FormField, form, min, required, submit, validate } from '@angular/forms/signals';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LucidePencil } from '@lucide/angular';
+import { LucidePencil, LucideTrash } from '@lucide/angular';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { PeliculaResponse } from '../../models/pelicula-detalle.model';
 import { Sala } from '../../models/sala.model';
@@ -16,6 +16,11 @@ import { TablaRegistros } from '../../components/tabla-registros/tabla-registros
 import { Toasts } from '../../components/toasts/toasts';
 
 const AVISO_EDICION = 'guardar-sesion';
+const AVISO_ELIMINACION = 'eliminar-sesion';
+const FORMATO_FECHA_AGENDA = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long', day: 'numeric', month: 'long',
+});
+const FORMATO_FECHA_SESION = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' });
 
 interface SesionFormModel {
   peliculaId: string;
@@ -63,7 +68,7 @@ function descomponerFechaHora(valor: string): { fecha: string; hora: string } {
 @Component({
   selector: 'app-gestion-sesiones',
   standalone: true,
-  imports: [TablaRegistros, LucidePencil, Selector, FormField, NgTemplateOutlet, Toasts],
+  imports: [TablaRegistros, LucidePencil, LucideTrash, Selector, FormField, NgTemplateOutlet, Toasts],
   providers: [Notificaciones],
   templateUrl: './gestion-sesiones.html',
   styleUrl: './gestion-sesiones.scss',
@@ -78,6 +83,7 @@ export class GestionSesiones {
   private readonly elementoFormulario = viewChild.required<ElementRef<HTMLFormElement>>('elementoFormulario');
   private readonly tituloFormulario = viewChild.required<ElementRef<HTMLHeadingElement>>('tituloFormulario');
   private readonly dialogoEditor = viewChild<ElementRef<HTMLDialogElement>>('dialogoEditor');
+  private readonly dialogoEliminar = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoEliminar');
   private readonly tituloAgenda = viewChild.required<ElementRef<HTMLHeadingElement>>('tituloAgenda');
   private readonly agendaCuerpo = viewChild('agendaCuerpo', { read: ElementRef<HTMLElement> });
   private readonly botonGuardar = viewChild.required<ElementRef<HTMLButtonElement>>('botonGuardar');
@@ -114,6 +120,9 @@ export class GestionSesiones {
   readonly sesionEditadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
+  readonly sesionParaEliminar = signal<SesionGestion | null>(null);
+  readonly eliminando = signal(false);
+  readonly errorEliminar = signal('');
   readonly errorCarga = signal('');
   readonly modoCompacto = signal(false);
 
@@ -131,27 +140,23 @@ export class GestionSesiones {
       .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   });
 
-  readonly sesionesDelDia = computed(() => {
+  readonly sesionesVisibles = computed(() => {
     const fecha = this.fechaListado();
     const pelicula = this.peliculaListado() === '' ? null : Number(this.peliculaListado());
     return this.sesiones()
-      .filter(sesion => sesion.fechaHoraInicio.slice(0, 10) === fecha
+      .filter(sesion => (!fecha || sesion.fechaHoraInicio.slice(0, 10) === fecha)
         && (pelicula === null || sesion.peliculaId === pelicula))
       .sort((a, b) => a.fechaHoraInicio.localeCompare(b.fechaHoraInicio) || a.numeroSala - b.numeroSala);
   });
 
   readonly fechaFormateada = computed(() => {
     const fecha = this.fechaListado();
-    if (!fecha) return '';
-    return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    });
+    return fecha ? FORMATO_FECHA_AGENDA.format(new Date(`${fecha}T12:00:00`)) : 'Todas las fechas';
   });
 
   readonly puedeGuardar = computed(() =>
-    !this.cargando() && !this.guardando() && this.peliculasDisponibles().length > 0 && this.salas().length > 0
+    !this.cargando() && !this.guardando() && !this.sesionParaEliminar()
+    && this.peliculasDisponibles().length > 0 && this.salas().length > 0
   );
 
   constructor() {
@@ -163,7 +168,7 @@ export class GestionSesiones {
           || this.sesionEditadaId() !== null;
         this.dialogoEditor()?.nativeElement.close();
         this.modoCompacto.set(consulta.matches);
-        if (editorEnUso) this.mostrarFormulario();
+        if (editorEnUso && !this.sesionParaEliminar()) this.mostrarFormulario();
       };
       actualizarModo();
       consulta.addEventListener('change', actualizarModo);
@@ -183,11 +188,7 @@ export class GestionSesiones {
       }));
       this.peliculas.set(peliculas);
       this.salas.set(salas);
-      this.sesiones.set(sesiones);
-      const pelicula = this.peliculaListado();
-      if (pelicula && !sesiones.some(sesion => sesion.peliculaId === Number(pelicula))) {
-        this.peliculaListado.set('');
-      }
+      this.actualizarSesiones(sesiones);
       if (this.modelo().peliculaId === '') {
         this.modelo.update(modelo => ({
           ...modelo,
@@ -202,8 +203,17 @@ export class GestionSesiones {
     }
   }
 
-  actualizarFechaListado(evento: Event): void {
-    this.fechaListado.set((evento.target as HTMLInputElement).value);
+  private actualizarSesiones(sesiones: SesionGestion[]): void {
+    this.sesiones.set(sesiones);
+    const pelicula = this.peliculaListado();
+    if (pelicula && !sesiones.some(sesion => sesion.peliculaId === Number(pelicula))) {
+      this.peliculaListado.set('');
+    }
+  }
+
+  actualizarFechaListado(fecha: string): void {
+    if (fecha === this.fechaListado()) return;
+    this.fechaListado.set(fecha);
     this.reiniciarDesplazamientoAgenda();
   }
 
@@ -223,6 +233,10 @@ export class GestionSesiones {
 
   formatearPrecio(precio: number): string {
     return precio.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+  }
+
+  formatearFechaSesion(inicio: string): string {
+    return FORMATO_FECHA_SESION.format(new Date(`${inicio.slice(0, 10)}T12:00:00`));
   }
 
   mensajeDelError(error: unknown, alternativa = 'No se pudo guardar la sesión. Comprueba los datos e inténtalo de nuevo.'): string {
@@ -259,6 +273,51 @@ export class GestionSesiones {
       precioBase: sesion.precioBase,
     });
     this.mostrarFormulario();
+  }
+
+  pedirEliminacion(sesion: SesionGestion): void {
+    if (this.guardando() || this.sesionParaEliminar()) return;
+    this.avisos.cerrar(AVISO_ELIMINACION);
+    this.errorEliminar.set('');
+    this.sesionParaEliminar.set(sesion);
+    afterNextRender(() => this.dialogoEliminar().nativeElement.showModal(), { injector: this.injector });
+  }
+
+  cancelarEliminacion(evento?: Event): void {
+    evento?.preventDefault();
+    if (!this.eliminando()) this.cerrarConfirmacionEliminacion();
+  }
+
+  async eliminar(): Promise<void> {
+    const sesion = this.sesionParaEliminar();
+    if (!sesion || this.eliminando()) return;
+    this.eliminando.set(true);
+    this.errorEliminar.set('');
+    let mensaje = 'Sesión eliminada.';
+    try {
+      await firstValueFrom(this.sesionesApi.eliminarSesion(sesion.id).pipe(takeUntilDestroyed(this.destroyRef)));
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      if (!(error instanceof HttpErrorResponse) || error.status !== 404) {
+        this.errorEliminar.set(this.mensajeDelError(error, 'No se pudo eliminar la sesión. Inténtalo de nuevo.'));
+        return;
+      }
+      mensaje = 'La sesión ya se había eliminado.';
+    } finally {
+      this.eliminando.set(false);
+    }
+    if (this.destroyRef.destroyed) return;
+
+    this.actualizarSesiones(this.sesiones().filter(registro => registro.id !== sesion.id));
+    if (this.sesionEditadaId() === sesion.id) this.restablecerFormulario();
+    this.cerrarConfirmacionEliminacion();
+    this.tituloAgenda().nativeElement.focus();
+    this.avisos.mostrar(AVISO_ELIMINACION, 'exito', mensaje);
+  }
+
+  private cerrarConfirmacionEliminacion(): void {
+    this.dialogoEliminar().nativeElement.close();
+    this.sesionParaEliminar.set(null);
   }
 
   nuevaSesion(origen: HTMLButtonElement): void {
@@ -336,7 +395,7 @@ export class GestionSesiones {
         await firstValueFrom(peticion.pipe(takeUntilDestroyed(this.destroyRef)));
         if (this.destroyRef.destroyed) return;
         this.restablecerFormulario();
-        this.fechaListado.set(datos.fecha);
+        if (this.fechaListado()) this.fechaListado.set(datos.fecha);
         this.reiniciarDesplazamientoAgenda();
         if (this.modoCompacto()) {
           this.dialogoEditor()?.nativeElement.close();
