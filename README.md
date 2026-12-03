@@ -8,7 +8,19 @@ Necesitas Docker con el plugin Compose. Prepara la configuración local y edita 
 cp .env_example .env
 ```
 
-El esquema de PostgreSQL y los datos de prueba se crean automáticamente cuando se inicializa un volumen de datos vacío. Compose ejecuta `ScriptsSQL/CrearBDcine - Máximo Barcos.sql`, `ScriptsSQL/Cargar_datos.sql` y `ScriptsSQL/Agregar_carteles_cartelera.sql` en ese orden. Los scripts de inicialización de PostgreSQL solo se ejecutan cuando el volumen de datos está vacío.
+En un volumen vacío, PostgreSQL crea el esquema, carga los datos de ejemplo y sus carteles, y ejecuta `ScriptsSQL/Cargar_usuarios_demo.sql` para añadir tres cuentas de prueba. Las tres usan la contraseña `12345678`.
+
+| Usuario | Rol |
+| --- | --- |
+| `admin` | `admin` |
+| `taquilla` | `taquilla` |
+| `usuario` | `cliente` |
+
+Si ya tienes un volumen inicializado, puedes añadir estas cuentas con el siguiente comando. Si alguno de los nombres ya existe, se conserva esa cuenta.
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ScriptsSQL/Cargar_usuarios_demo.sql
+```
 
 Arranca todos los servicios desde la raíz del proyecto:
 

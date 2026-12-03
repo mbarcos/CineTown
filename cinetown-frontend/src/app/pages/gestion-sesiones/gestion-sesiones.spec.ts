@@ -1,12 +1,68 @@
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { SesionGestion } from '../../models/sesion.model';
 import { Notificaciones } from '../../services/notificaciones';
 import { PeliculaService } from '../../services/peliculaService';
 import { SesionService } from '../../services/sesionService';
 import { GestionSesiones } from './gestion-sesiones';
 
 describe('Gestión de sesiones', () => {
+  it('combina los filtros de fecha y película usando las películas de la agenda', async () => {
+    const sesion: SesionGestion = {
+      id: 1, peliculaId: 7, titulo: 'La llegada', salaId: 3, numeroSala: 2,
+      fechaHoraInicio: '2030-05-01T19:00:00', fechaHoraFin: '2030-05-01T21:00:00',
+      precioBase: 8, capacidad: 80, asientosLibres: 79,
+    };
+    const consultarSesionesParaGestion = vi.fn(() => of([
+      sesion,
+      { ...sesion, id: 2, peliculaId: 8, titulo: 'Dune' },
+      { ...sesion, id: 3, fechaHoraInicio: '2030-05-02T19:00:00', fechaHoraFin: '2030-05-02T21:00:00' },
+    ]));
+    TestBed.configureTestingModule({
+      imports: [GestionSesiones],
+      providers: [
+        { provide: PeliculaService, useValue: {
+          getPeliculasParaGestion: () => of([{ id: 7, titulo: 'La llegada', activo: true }]),
+        } },
+        { provide: SesionService, useValue: {
+          consultarSalas: () => of([{ id: 3, numero: 2, capacidad: 80 }]),
+          consultarSesionesParaGestion,
+        } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(GestionSesiones);
+    const pagina: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+    const fecha = pagina.querySelector<HTMLInputElement>('#agenda-fecha')!;
+    const filtro = pagina.querySelector<HTMLSelectElement>('#agenda-pelicula')!;
+    const titulosVisibles = () => Array.from(pagina.querySelectorAll('.agenda tbody h3'), h3 => h3.textContent);
+
+    fecha.value = '2030-05-01';
+    fecha.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(titulosVisibles()).toEqual(['La llegada', 'Dune']);
+    expect(Array.from(filtro.options, opcion => opcion.text)).toEqual(['Todas las películas', 'Dune', 'La llegada']);
+
+    filtro.value = '8';
+    filtro.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(titulosVisibles()).toEqual(['Dune']);
+
+    fecha.value = '2030-05-02';
+    fecha.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(filtro.value).toBe('8');
+    expect(pagina.querySelector('.agenda .estado')?.textContent).toContain('No hay sesiones de esta película');
+
+    filtro.value = '';
+    filtro.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(titulosVisibles()).toEqual(['La llegada']);
+    expect(consultarSesionesParaGestion).toHaveBeenCalledTimes(1);
+  });
+
   it.each([false, true])('guarda una sesión una sola vez (edición: %s)', async (editar) => {
     const respuesta = new Subject<void>();
     const programarSesion = vi.fn(() => respuesta);

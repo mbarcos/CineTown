@@ -110,6 +110,7 @@ export class GestionSesiones {
   readonly salas = signal<Sala[]>([]);
   readonly sesiones = signal<SesionGestion[]>([]);
   readonly fechaListado = signal(fechaLocal(new Date()));
+  readonly peliculaListado = signal('');
   readonly sesionEditadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
@@ -121,10 +122,23 @@ export class GestionSesiones {
     return this.peliculas().filter(pelicula => pelicula.activo || String(pelicula.id) === idSeleccionado);
   });
 
-  readonly sesionesDelDia = computed(() =>
-    this.sesiones().filter(sesion => sesion.fechaHoraInicio.slice(0, 10) === this.fechaListado())
-      .sort((a, b) => a.fechaHoraInicio.localeCompare(b.fechaHoraInicio) || a.numeroSala - b.numeroSala)
-  );
+  readonly peliculasConSesiones = computed(() => {
+    const peliculas = new Map<number, string>();
+    for (const sesion of this.sesiones()) {
+      peliculas.set(sesion.peliculaId, sesion.titulo);
+    }
+    return Array.from(peliculas, ([id, titulo]) => ({ id, titulo }))
+      .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+  });
+
+  readonly sesionesDelDia = computed(() => {
+    const fecha = this.fechaListado();
+    const pelicula = this.peliculaListado() === '' ? null : Number(this.peliculaListado());
+    return this.sesiones()
+      .filter(sesion => sesion.fechaHoraInicio.slice(0, 10) === fecha
+        && (pelicula === null || sesion.peliculaId === pelicula))
+      .sort((a, b) => a.fechaHoraInicio.localeCompare(b.fechaHoraInicio) || a.numeroSala - b.numeroSala);
+  });
 
   readonly fechaFormateada = computed(() => {
     const fecha = this.fechaListado();
@@ -170,6 +184,10 @@ export class GestionSesiones {
       this.peliculas.set(peliculas);
       this.salas.set(salas);
       this.sesiones.set(sesiones);
+      const pelicula = this.peliculaListado();
+      if (pelicula && !sesiones.some(sesion => sesion.peliculaId === Number(pelicula))) {
+        this.peliculaListado.set('');
+      }
       if (this.modelo().peliculaId === '') {
         this.modelo.update(modelo => ({
           ...modelo,
@@ -186,6 +204,11 @@ export class GestionSesiones {
 
   actualizarFechaListado(evento: Event): void {
     this.fechaListado.set((evento.target as HTMLInputElement).value);
+    this.reiniciarDesplazamientoAgenda();
+  }
+
+  actualizarPeliculaListado(pelicula: string): void {
+    this.peliculaListado.set(pelicula);
     this.reiniciarDesplazamientoAgenda();
   }
 

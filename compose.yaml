@@ -13,6 +13,7 @@ services:
       - "./ScriptsSQL/CrearBDcine - Máximo Barcos.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro"
       - "./ScriptsSQL/Cargar_datos.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro"
       - "./ScriptsSQL/Agregar_carteles_cartelera.sql:/docker-entrypoint-initdb.d/03-carteles.sql:ro"
+      - "./ScriptsSQL/Cargar_usuarios_demo.sql:/docker-entrypoint-initdb.d/04-usuarios-demo.sql:ro"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-cinetown} -d ${POSTGRES_DB:-cinetown}"]
       interval: 5s

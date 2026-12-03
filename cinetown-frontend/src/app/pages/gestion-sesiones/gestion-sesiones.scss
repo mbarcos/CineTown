@@ -132,7 +132,16 @@ input, select {
 .fecha-agenda { margin-block-start: 0.25rem; }
 .fecha-agenda:empty { display: none; }
 .fecha-agenda::first-letter { text-transform: uppercase; }
-.filtro-fecha { width: min(100%, 10.5rem); }
+
+.filtros-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  inline-size: min(100%, 24rem);
+}
+
+.filtro-fecha { flex: 0 1 10.5rem; }
+.filtro-pelicula { flex: 1 1 10rem; }
 
 .horario, .plazas, .pelicula p, input { font-variant-numeric: tabular-nums; }
 .horario, .plazas { white-space: nowrap; }
