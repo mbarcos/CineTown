@@ -14,7 +14,43 @@
   padding-block: clamp(1rem, 4vh, 2.5rem) 1.25rem;
 }
 
-.cabecera { margin-block-end: 1.5rem; }
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+
+.limpiar-filtros {
+  min-block-size: 2.75rem;
+  color: var(--color-texto-secundario);
+  font-size: var(--text-14);
+}
+.limpiar-filtros:enabled { text-decoration: underline; cursor: pointer; }
+.limpiar-filtros:disabled { opacity: 0.55; }
+
+.filtros-compras {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 0.625rem 1rem;
+  margin-block-end: 1rem;
+
+  label { display: grid; min-inline-size: 0; gap: 0.25rem; font-size: var(--text-14); }
+  input, select { inline-size: 100%; min-inline-size: 0; }
+  input[type='search'] { padding-inline-start: 2.5rem; }
+}
+
+.icono-busqueda {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0.875rem;
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: 1rem;
+  pointer-events: none;
+  color: var(--color-texto-secundario);
+}
 
 h1 {
   font-size: var(--text-32, 2rem);
@@ -128,10 +164,12 @@ h2 {
 }
 
 @media (width <= 44rem) {
+  .filtros-compras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .busqueda-codigo { grid-column: 1 / -1; }
   .pagina-compras { padding-block-start: 1.75rem; }
   h1 { font-size: var(--text-24, 1.5rem); }
 }
 
-@media (height < 32rem) {
+@media (height < 32rem) and (width > 44rem) {
   .compras-tabla { max-block-size: 55dvh; }
 }

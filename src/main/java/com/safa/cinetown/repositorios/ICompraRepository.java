@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Repository
@@ -44,7 +45,7 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
 
     boolean existsByCodCompraAndUsuario_Id(String codCompra, Integer usuarioId);
 
-    @Query(value = """
+    @Query("""
         SELECT new com.safa.cinetown.dtos.CompraResumen(
                c.codCompra, p.titulo, sa.numero, s.fechaHoraInicio,
                c.numEntradas, c.precioTotal, c.estado, c.fechaCompra)
@@ -52,24 +53,14 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
         JOIN c.sesion s
         JOIN s.pelicula p
         JOIN s.sala sa
-        ORDER BY c.fechaCompra DESC
-        """,
-            countQuery = "SELECT COUNT(c) FROM Compra c")
-    Page<CompraResumen> encuentraTodasLasCompras(Pageable pageable);
-
-    @Query(value = """
-        SELECT new com.safa.cinetown.dtos.CompraResumen(
-               c.codCompra, p.titulo, sa.numero, s.fechaHoraInicio,
-               c.numEntradas, c.precioTotal, c.estado, c.fechaCompra)
-        FROM Compra c
-        JOIN c.sesion s
-        JOIN s.pelicula p
-        JOIN s.sala sa
-        WHERE c.usuario.id = :usuarioId
-        ORDER BY c.fechaCompra DESC
-        """, //La consulta del COUNT va aparte para que no le afecte el LIMIT de la paginación
-            countQuery = "SELECT COUNT(c) FROM Compra c WHERE c.usuario.id = :usuarioId")
-    Page<CompraResumen> encuentraComprasDeUsuario(@Param("usuarioId") Integer usuarioId, Pageable pageable);
+        WHERE (:usuarioId IS NULL OR c.usuario.id = :usuarioId)
+          AND (:codigo = '' OR LOCATE(UPPER(:codigo), UPPER(c.codCompra)) > 0)
+          AND (CAST(:fecha AS LocalDate) IS NULL OR CAST(c.fechaCompra AS LocalDate) = :fecha)
+          AND (:estado IS NULL OR c.estado = :estado)
+        ORDER BY c.fechaCompra DESC, c.id DESC
+        """)
+    Page<CompraResumen> buscarCompras(Integer usuarioId, String codigo, LocalDate fecha, Boolean estado,
+                                      Pageable pageable);
 
 
 }

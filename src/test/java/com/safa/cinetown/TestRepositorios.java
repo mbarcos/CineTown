@@ -140,7 +140,7 @@ public class TestRepositorios {
     //para /compras, deben salir todas las compras. La de abajo es la que uso para un usuario especifico
     @Test
     void encuentraTodasLasComprasPaginadas() {
-        Page<CompraResumen> pagina = compraRepository.encuentraTodasLasCompras(PageRequest.of(0, 3));
+        Page<CompraResumen> pagina = compraRepository.buscarCompras(null, "", null, null, PageRequest.of(0, 3));
         assertThat(pagina.getContent()).isNotEmpty();
         pagina.forEach(c -> System.out.println(
                 c.codCompra() + " | " + c.titulo() + " | Sala " + c.numeroSala()));
@@ -149,7 +149,7 @@ public class TestRepositorios {
     // /compras de un usuario especifico
     @Test
     void encuentraLasComprasDeUnUsuario() {
-        Page<CompraResumen> pagina = compraRepository.encuentraComprasDeUsuario(4, PageRequest.of(0, 5));
+        Page<CompraResumen> pagina = compraRepository.buscarCompras(4, "", null, null, PageRequest.of(0, 5));
         assertThat(pagina.getContent()).isNotEmpty();
         pagina.forEach(c -> System.out.println(
                 c.codCompra() + " | " + c.titulo() + " | Sala " + c.numeroSala()));

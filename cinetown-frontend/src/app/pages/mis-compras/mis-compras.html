@@ -1,7 +1,34 @@
 <main class="pagina-compras">
   <header class="cabecera">
     <h1 #encabezado tabindex="-1">{{ titulo() }}</h1>
+    <button class="limpiar-filtros" type="button" [disabled]="!hayFiltros() || compraCancelando() !== null"
+      (click)="limpiarFiltros(); codigo.focus()">Limpiar filtros</button>
   </header>
+
+  <fieldset class="filtros-compras" [disabled]="compraCancelando() !== null">
+    <legend class="sr-only">Filtros de compras</legend>
+    <label class="busqueda-codigo">
+      Código de compra
+      <span class="relative">
+        <svg lucideSearch class="icono-busqueda" aria-hidden="true"></svg>
+        <input #codigo type="search" class="vidrio-campo" placeholder="Código completo o parcial"
+          autocomplete="off" spellcheck="false" [value]="filtros().codigo"
+          (input)="actualizarFiltros({ codigo: codigo.value }, true)" />
+      </span>
+    </label>
+    <label>Fecha de compra
+      <input #fecha type="date" class="vidrio-campo" [value]="filtros().fecha"
+        (input)="actualizarFiltros({ fecha: fecha.value })" />
+    </label>
+    <label>Estado
+      <select #estado appSelector [value]="filtros().estado === null ? '' : filtros().estado"
+        (change)="actualizarFiltros({ estado: estado.value === '' ? null : estado.value === 'true' })">
+        <option value="">Todas</option>
+        <option value="true">Activas</option>
+        <option value="false">Inactivas</option>
+      </select>
+    </label>
+  </fieldset>
 
   <div class="aviso aviso-carga">
     <p class="texto-error" role="alert">{{ error() }}</p>
@@ -15,8 +42,9 @@
   <p class="sr-only" role="status">
     @if (cargando()) {
       Cargando compras.
-    } @else if (!error() && totalPaginas() > 1) {
-      Página {{ pagina() + 1 }} de {{ totalPaginas() }}.
+    } @else if (!error()) {
+      {{ totalCompras() }} {{ totalCompras() === 1 ? 'compra encontrada' : 'compras encontradas' }}.
+      @if (totalPaginas() > 1) { Página {{ pagina() + 1 }} de {{ totalPaginas() }}. }
     }
   </p>
 
@@ -24,8 +52,8 @@
     <p class="estado vidrio-panel" aria-hidden="true">Cargando compras…</p>
   } @else if (!compras().length && !error()) {
     <section class="estado vidrio-panel" aria-labelledby="titulo-vacio">
-      <h2 id="titulo-vacio">Aún no hay compras</h2>
-      @if (!esPersonal()) {
+      <h2 id="titulo-vacio">{{ hayFiltros() ? 'No hay compras que coincidan con los filtros' : 'Aún no hay compras' }}</h2>
+      @if (!hayFiltros() && !esPersonal()) {
         <p>Tus entradas y sus detalles aparecerán aquí después de comprar.</p>
       }
     </section>
@@ -47,6 +75,7 @@
               <h2 #tituloCompra tabindex="-1" [attr.data-compra]="compra.codCompra">{{ compra.titulo }}</h2>
               <p>Sala {{ compra.numeroSala }} · {{ compra.numEntradas }} {{ compra.numEntradas === 1 ? 'entrada' : 'entradas' }}</p>
               <p>Código <strong class="codigo">{{ compra.codCompra }}</strong></p>
+              <p>Compra del <time [attr.datetime]="compra.fechaCompra">{{ fechaLegible(compra.fechaCompra) }}</time></p>
             </th>
             <td role="cell"><span class="estado-compra" [class.estado-cancelado]="!compra.estado">
               {{ compra.estado ? 'Confirmada' : 'Cancelada' }}

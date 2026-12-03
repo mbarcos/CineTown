@@ -35,6 +35,12 @@ export interface PaginaCompras {
   last: boolean;
 }
 
+export interface FiltrosCompras {
+  codigo: string;
+  fecha: string;
+  estado: boolean | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CompraService {
   private readonly http = inject(HttpClient);
@@ -44,10 +50,12 @@ export class CompraService {
     return this.http.post<CompraResponse>(`${this.apiUrl}/compras`, datos);
   }
 
-  consultarCompras(pagina = 0, tamano = 10): Observable<PaginaCompras> {
-    return this.http.get<PaginaCompras>(`${this.apiUrl}/compras`, {
-      params: { page: pagina, size: tamano },
-    });
+  consultarCompras(pagina = 0, tamano = 10, filtros?: FiltrosCompras): Observable<PaginaCompras> {
+    const params: Record<string, string | number | boolean> = { page: pagina, size: tamano };
+    if (filtros?.codigo.trim()) params['codigo'] = filtros.codigo.trim();
+    if (filtros?.fecha) params['fecha'] = filtros.fecha;
+    if (filtros?.estado != null) params['estado'] = filtros.estado;
+    return this.http.get<PaginaCompras>(`${this.apiUrl}/compras`, { params });
   }
 
   cancelarCompra(codigo: string): Observable<void> {

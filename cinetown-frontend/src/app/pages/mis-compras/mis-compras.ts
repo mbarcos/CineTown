@@ -1,17 +1,20 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild, viewChildren } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LucideArrowLeft, LucideArrowRight } from '@lucide/angular';
-import { firstValueFrom } from 'rxjs';
+import { LucideArrowLeft, LucideArrowRight, LucideSearch } from '@lucide/angular';
+import { firstValueFrom, Subscription, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../services/authService';
-import { CompraResumen, CompraService } from '../../services/compraService';
+import { CompraResumen, CompraService, FiltrosCompras } from '../../services/compraService';
 import { Notificaciones } from '../../services/notificaciones';
 
 import { TablaRegistros } from '../../components/tabla-registros/tabla-registros';
+import { Selector } from '../../components/selector/selector';
+
+const SIN_FILTROS: FiltrosCompras = { codigo: '', fecha: '', estado: null };
 
 @Component({
   selector: 'app-mis-compras', standalone: true,
-  imports: [TablaRegistros,LucideArrowLeft, LucideArrowRight],
+  imports: [TablaRegistros, Selector, LucideArrowLeft, LucideArrowRight, LucideSearch],
   templateUrl: './mis-compras.html', styleUrl: './mis-compras.scss',
 })
 export class MisCompras {
@@ -29,6 +32,12 @@ export class MisCompras {
   });
   private readonly formatoPrecio = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
   private origenCancelacion: HTMLButtonElement | undefined;
+  private consulta?: Subscription;
+  readonly filtros = signal<FiltrosCompras>(SIN_FILTROS);
+  readonly hayFiltros = computed(() => {
+    const { codigo, fecha, estado } = this.filtros();
+    return !!codigo.trim() || !!fecha || estado !== null;
+  });
   readonly compras = signal<CompraResumen[]>([]);
   readonly pagina = signal(0);
   readonly totalPaginas = signal(0);
@@ -41,34 +50,61 @@ export class MisCompras {
   readonly titulo = computed(() => this.auth.tieneAlgunRol(['ADMIN', 'TAQUILLA']) ? 'Compras' : 'Mis compras');
   readonly esPersonal = computed(() => this.auth.tieneAlgunRol(['ADMIN', 'TAQUILLA']));
 
-  constructor() { void this.cargarCompras(); }
-
-  async cargarCompras(mostrarCarga = true): Promise<void> {
-    if (mostrarCarga) this.cargando.set(true);
-    this.error.set('');
-    try {
-      const resultado = await firstValueFrom(this.comprasApi.consultarCompras(this.pagina(), this.tamanoPagina));
-      this.compras.set(resultado.content);
-      this.totalPaginas.set(resultado.totalPages);
-      this.totalCompras.set(resultado.totalElements);
-    } catch (error) {
-      if (mostrarCarga) this.compras.set([]);
-      this.error.set(this.mensajeDeError(error));
-    } finally { this.cargando.set(false); }
+  constructor() {
+    this.destroyRef.onDestroy(() => this.consulta?.unsubscribe());
+    this.cargarCompras();
   }
 
-  async cambiarPagina(delta: number): Promise<void> {
+  cargarCompras(mostrarCarga = true, demorarBusqueda = false): void {
+    this.consulta?.unsubscribe();
+    if (mostrarCarga) this.cargando.set(true);
+    this.error.set('');
+    const buscar = () => this.comprasApi.consultarCompras(this.pagina(), this.tamanoPagina, this.filtros());
+    const peticion = demorarBusqueda ? timer(250).pipe(switchMap(buscar)) : buscar();
+    this.consulta = peticion.subscribe({
+      next: resultado => {
+        const ultimaPagina = Math.max(0, resultado.totalPages - 1);
+        if (this.pagina() > ultimaPagina) {
+          this.pagina.set(ultimaPagina);
+          this.cargarCompras();
+          return;
+        }
+        this.compras.set(resultado.content);
+        this.totalPaginas.set(resultado.totalPages);
+        this.totalCompras.set(resultado.totalElements);
+        this.cargando.set(false);
+      },
+      error: error => {
+        if (mostrarCarga) this.compras.set([]);
+        this.error.set(this.mensajeDeError(error));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  actualizarFiltros(cambios: Partial<FiltrosCompras>, demorarBusqueda = false): void {
+    this.filtros.update(filtros => ({ ...filtros, ...cambios }));
+    this.pagina.set(0);
+    this.limpiarConfirmacion();
+    this.cargarCompras(true, demorarBusqueda);
+  }
+
+  limpiarFiltros(): void {
+    this.actualizarFiltros(SIN_FILTROS);
+  }
+
+  cambiarPagina(delta: number): void {
     const nuevaPagina = this.pagina() + delta;
     if (this.cargando() || this.compraCancelando() || nuevaPagina < 0 || nuevaPagina >= this.totalPaginas()) return;
     this.pagina.set(nuevaPagina);
     this.limpiarConfirmacion();
     this.encabezado().nativeElement.focus({ preventScroll: true });
-    await this.cargarCompras();
+    this.cargarCompras();
   }
 
   reintentarCarga(): void {
     this.encabezado().nativeElement.focus({ preventScroll: true });
-    void this.cargarCompras();
+    this.cargarCompras();
   }
 
   pedirCancelacion(codigo: string, origen: HTMLButtonElement): void {
@@ -111,15 +147,15 @@ export class MisCompras {
       await firstValueFrom(this.comprasApi.cancelarCompra(compra.codCompra).pipe(takeUntilDestroyed(this.destroyRef)));
       if (this.destroyRef.destroyed) return;
       this.limpiarConfirmacion();
-      this.compras.update(compras => compras.map(actual =>
-        actual.codCompra === compra.codCompra ? { ...actual, estado: false } : actual,
-      ));
+      this.compras.update(compras => this.filtros().estado === true
+        ? compras.filter(actual => actual.codCompra !== compra.codCompra)
+        : compras.map(actual => actual.codCompra === compra.codCompra ? { ...actual, estado: false } : actual));
       this.avisos.mostrar(claveAviso, 'exito', `La compra ${compra.codCompra} se ha cancelado.`);
       afterNextRender(() => {
         const titulo = this.titulosCompras().find(({ nativeElement }) => nativeElement.dataset['compra'] === compra.codCompra);
         (titulo ?? this.encabezado()).nativeElement.focus();
       }, { injector: this.injector });
-      await this.cargarCompras(false);
+      this.cargarCompras(false);
     } catch (error) {
       if (!this.destroyRef.destroyed) {
         this.avisos.mostrar(claveAviso, 'error', this.mensajeDeError(error, 'No se pudo cancelar la compra. Inténtalo de nuevo.'));

@@ -195,7 +195,7 @@ app-root:has(> :is(app-login, app-registro)) {
   }
 }
 
-@media (height >= 32rem) {
+@media (height >= 32rem) and (width > 44rem) {
   html:has(app-root > app-mis-compras) { overflow: clip; }
 
   app-root:has(> app-mis-compras) {

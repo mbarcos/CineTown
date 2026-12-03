@@ -27,6 +27,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -134,14 +135,12 @@ public class CompraService {
     public Page<CompraResumen> consultarCompras(
             String nombreUsuario,
             boolean consultarTodas,
+            String codigo,
+            LocalDate fecha,
+            Boolean estado,
             Pageable pageable) {
-        if (consultarTodas) {
-            return compraRepository.encuentraTodasLasCompras(pageable);
-        }
-
-        Integer usuarioId = buscarUsuarioAutenticado(nombreUsuario).getId();
-
-        return compraRepository.encuentraComprasDeUsuario(usuarioId, pageable);
+        Integer usuarioId = consultarTodas ? null : buscarUsuarioAutenticado(nombreUsuario).getId();
+        return compraRepository.buscarCompras(usuarioId, codigo.strip(), fecha, estado, pageable);
     }
 
     @Transactional(readOnly = true)
