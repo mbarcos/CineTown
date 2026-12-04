@@ -49,6 +49,17 @@ function introducirCorreo(pagina: HTMLElement): HTMLInputElement {
 }
 
 describe('Compra', () => {
+  it('identifica las dos primeras plazas como accesibles y anuncia si están ocupadas', async () => {
+    const fixture = iniciarCompra(vi.fn());
+    const pagina: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+
+    expect(pagina.querySelectorAll('.butaca-accesible')).toHaveLength(2);
+    expect(butaca(pagina, 1).getAttribute('aria-label')).toBe('Plaza accesible 1');
+    expect(butaca(pagina, 2).getAttribute('aria-label')).toBe('Plaza accesible 2, ocupada');
+    expect(butaca(pagina, 3).getAttribute('aria-label')).toBe('Butaca 3');
+  });
+
   it('confirma las butacas elegidas una sola vez y muestra el código y el total', async () => {
     const respuesta = new Subject<CompraResponse>();
     const comprarEntradas = vi.fn(() => respuesta);
