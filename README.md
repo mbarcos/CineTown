@@ -20,7 +20,11 @@ docker compose up --build
 - API Spring Boot: <http://localhost:8081>
 - PostgreSQL: `localhost:5432`
 
-El backend usa el esquema `cine` y espera que sus tablas ya existan (`ddl-auto=validate`). Para detener los servicios, ejecuta `docker compose down`; los datos siguen guardados en el volumen `postgres_data`. Para borrar también la base persistida y volver a cargar el esquema y los datos de prueba, ejecuta `docker compose down -v`.
+El backend usa el esquema `cine`. Flyway aplica las migraciones al arrancar sobre el esquema creado por los scripts iniciales y Hibernate valida el resultado (`ddl-auto=validate`). Para detener los servicios, ejecuta `docker compose down`; los datos siguen guardados en el volumen `postgres_data`. Para borrar también la base persistida y volver a cargar el esquema y los datos de prueba, ejecuta `docker compose down -v`.
+
+## Butacas numeradas
+
+Al actualizar el backend, Flyway añade las butacas a las compras en la base existente. Con Docker Compose basta con `docker compose up -d --build backend frontend`. Las entradas emitidas antes de la actualización conservan su validez y siguen contando para el aforo. Mientras estén activas, la selección bloquea un número equivalente de butacas, empezando por los números libres más altos de la sala.
 
 ## Carteles de la cartelera
 

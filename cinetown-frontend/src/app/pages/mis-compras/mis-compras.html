@@ -46,6 +46,9 @@
             <th class="detalle identidad" scope="row" role="rowheader">
               <h2 #tituloCompra tabindex="-1" [attr.data-compra]="compra.codCompra">{{ compra.titulo }}</h2>
               <p>Sala {{ compra.numeroSala }} · {{ compra.numEntradas }} {{ compra.numEntradas === 1 ? 'entrada' : 'entradas' }}</p>
+              @if (compra.butacas.length) {
+                <p>{{ compra.butacas.length === 1 ? 'Butaca' : 'Butacas' }} {{ compra.butacas.join(', ') }}</p>
+              }
               <p>Código <strong class="codigo">{{ compra.codCompra }}</strong></p>
             </th>
             <td role="cell"><span class="estado-compra" [class.estado-cancelado]="!compra.estado">

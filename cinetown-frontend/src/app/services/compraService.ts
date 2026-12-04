@@ -7,12 +7,14 @@ export interface CompraRequest {
   sesionId: number;
   numEntradas: number;
   email: string;
+  butacas: number[];
 }
 
 export interface CompraResponse {
   codCompra: string;
   numEntradas: number;
   precioTotal: number;
+  butacas: number[];
 }
 
 export interface CompraResumen {
@@ -24,6 +26,7 @@ export interface CompraResumen {
   precioTotal: number;
   estado: boolean;
   fechaCompra: string;
+  butacas: number[];
 }
 
 export interface PaginaCompras {

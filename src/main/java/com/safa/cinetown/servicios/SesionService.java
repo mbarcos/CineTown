@@ -17,6 +17,7 @@ import com.safa.cinetown.repositorios.ISalaRepository;
 import com.safa.cinetown.repositorios.ISesionRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -47,17 +48,21 @@ public class SesionService {
         repository.save(sesion);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void modificarSesion(Integer id, SesionRequest request) {
-        Sesion sesion = repository.findById(id)
+        Sesion sesion = repository.encuentraPorIdParaActualizar(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la sesión"));
         validarFechaFutura(request.fechaHoraInicio());
         Pelicula pelicula = obtenerPeliculaParaModificar(request.peliculaId(), sesion.getPelicula().getId());
         Sala sala = obtenerSala(request.salaId());
-        long entradasVendidas = compraRepository.cuentaEntradasActivasPorSesion(sesion.getId());
-        if (entradasVendidas > sala.getCapacidad()) {
+        OcupacionButacas ocupacion = consultarOcupacionButacas(sesion);
+        if (ocupacion.entradasVendidas() > sala.getCapacidad()) {
             throw new ReglaNegocioException(
                     "La sala seleccionada no tiene capacidad suficiente para las entradas vendidas");
+        }
+        if (ocupacion.butacasAsignadas().stream().anyMatch(numero -> numero > sala.getCapacidad())) {
+            throw new ReglaNegocioException(
+                    "La sala seleccionada no tiene todas las butacas que ya se han vendido");
         }
         LocalDateTime fin = calcularFin(request.fechaHoraInicio(), pelicula);
         validarDisponibilidadSala(sesion.getId(), sala, request.fechaHoraInicio(), fin);
@@ -158,11 +163,23 @@ public class SesionService {
         return peliculaId;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public SesionConAsientos consultarSesionPorId(Integer id) {
-        return repository.encuentraDetallePorId(id)
+        Sesion sesion = repository.encuentraDetallePorId(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No se encontró la sesión"));
+        Sala sala = sesion.getSala();
+        int capacidad = sala.getCapacidad();
+        OcupacionButacas ocupacion = consultarOcupacionButacas(sesion);
+        int asientosLibres = (int) Math.max(0, capacidad - ocupacion.entradasVendidas());
+        return new SesionConAsientos(
+                sesion.getId(), sesion.getPelicula().getTitulo(), sala.getNumero(),
+                sesion.getFechaHoraInicio(), sesion.getFechaHoraFin(), sesion.getPrecioBase(),
+                capacidad, asientosLibres, ocupacion.butacasOcupadas(capacidad).stream().sorted().toList());
+    }
+
+    private OcupacionButacas consultarOcupacionButacas(Sesion sesion) {
+        return OcupacionButacas.calcular(compraRepository.encuentraEntradasActivasPorSesion(sesion.getId()));
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.safa.cinetown.dtos;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record CompraResumen(
         String codCompra,
@@ -11,5 +12,10 @@ public record CompraResumen(
         Integer numEntradas,
         BigDecimal precioTotal,
         Boolean estado,
-        LocalDateTime fechaCompra
-) {}
+        LocalDateTime fechaCompra,
+        List<Integer> butacas
+) {
+    public CompraResumen {
+        butacas = butacas == null ? List.of() : List.copyOf(butacas);
+    }
+}

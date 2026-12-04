@@ -2,6 +2,7 @@ package com.safa.cinetown.servicios;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record CompraConfirmadaEvent(
         String codigo,
@@ -10,6 +11,7 @@ public record CompraConfirmadaEvent(
         LocalDateTime fechaSesion,
         Integer sala,
         Integer entradas,
-        BigDecimal total
+        BigDecimal total,
+        List<Integer> butacas
 ) {
 }

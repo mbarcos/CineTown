@@ -10,6 +10,10 @@ export interface SesionConAsientos {
   asientosLibres: number;
 }
 
+export interface SesionConButacas extends SesionConAsientos {
+  butacasOcupadas: number[];
+}
+
 export interface SesionGestion {
   id: number;
   peliculaId: number;

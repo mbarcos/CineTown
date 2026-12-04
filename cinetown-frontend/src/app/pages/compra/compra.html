@@ -31,6 +31,10 @@
           <dt>Entradas</dt>
           <dd class="tabular-nums">{{ compra.numEntradas }}</dd>
         </div>
+        <div class="linea linea-butacas">
+          <dt>{{ compra.butacas.length === 1 ? 'Butaca' : 'Butacas' }}</dt>
+          <dd class="tabular-nums">{{ compra.butacas.join(', ') }}</dd>
+        </div>
         <div class="linea">
           <dt>Total pagado</dt>
           <dd class="tabular-nums">{{ formatearPrecio(compra.precioTotal) }}</dd>
@@ -57,34 +61,38 @@
   } @else {
     <form class="compra-layout" aria-label="Compra de entradas" (submit)="confirmarCompra($event, correo)" novalidate>
       <div class="datos-compra">
-        <section class="bloque" aria-labelledby="titulo-entradas">
-          <div class="cantidad">
-            <div>
-              <h2 class="text-18 font-semibold" id="titulo-entradas">Entradas</h2>
-              <p class="text-14 text-texto-secundario" id="limite-entradas">{{ limiteEntradas() }}</p>
-            </div>
-            <div class="selector" role="group" aria-labelledby="titulo-entradas" aria-describedby="limite-entradas">
+        <section class="bloque" aria-labelledby="titulo-butacas">
+          <h2 class="text-18 font-semibold" id="titulo-butacas">Elige tus butacas</h2>
+          <p class="text-14 text-texto-secundario" id="limite-entradas">{{ limiteEntradas() }}</p>
+          <ul class="leyenda-butacas" aria-label="Estados de las butacas">
+            <li>Libre</li>
+            <li class="leyenda-seleccionada">Seleccionada</li>
+            <li class="leyenda-ocupada">Ocupada</li>
+          </ul>
+          <div class="mapa-butacas" role="group" aria-labelledby="titulo-butacas" aria-describedby="limite-entradas" tabindex="0">
+            @for (numero of numerosButacas(); track numero) {
+              @let ocupada = ocupadas().has(numero);
+              @let seleccionada = butacasElegidas().includes(numero);
               <button
-                class="control"
+                class="butaca"
                 type="button"
-                aria-label="Quitar una entrada"
-                [attr.aria-disabled]="enviando() || cantidad() <= 1"
-                (click)="cambiarCantidad(-1)"
+                [disabled]="ocupada"
+                [attr.aria-label]="'Butaca ' + numero + (ocupada ? ', ocupada' : '')"
+                [attr.aria-pressed]="ocupada ? null : seleccionada"
+                [attr.aria-disabled]="!ocupada && (enviando() || actualizacionButacas() !== 'completa' || (!seleccionada && cantidad() >= maxEntradas())) ? 'true' : null"
+                (click)="alternarButaca(numero)"
               >
-                <svg lucideMinus class="icono" aria-hidden="true"></svg>
+                {{ numero }}
               </button>
-              <span class="numero" aria-hidden="true">{{ cantidad() }}</span>
-              <button
-                class="control"
-                type="button"
-                aria-label="Añadir una entrada"
-                [attr.aria-disabled]="enviando() || cantidad() >= maxEntradas()"
-                (click)="cambiarCantidad(1)"
-              >
-                <svg lucidePlus class="icono" aria-hidden="true"></svg>
-              </button>
-            </div>
+            }
           </div>
+          <p class="text-14 text-texto-secundario" role="status">
+            @if (actualizacionButacas() === 'cargando') { Actualizando disponibilidad… }
+          </p>
+          @if (actualizacionButacas() === 'error') {
+            <p class="mensaje-error mt-2" role="alert">No se pudo actualizar la disponibilidad.</p>
+            <button type="button" class="btn-secondary mt-2" (click)="actualizarButacas()">Volver a consultar</button>
+          }
         </section>
 
         <div class="bloque">
@@ -112,12 +120,18 @@
             <dt>{{ cantidad() }} {{ cantidad() === 1 ? 'entrada' : 'entradas' }}</dt>
             <dd class="tabular-nums">{{ precioUnitario() }} por entrada</dd>
           </div>
+          @if (cantidad()) {
+            <div class="linea linea-butacas">
+              <dt>{{ cantidad() === 1 ? 'Butaca' : 'Butacas' }}</dt>
+              <dd class="tabular-nums">{{ butacasElegidas().join(', ') }}</dd>
+            </div>
+          }
           <div class="linea total">
             <dt>Total</dt>
             <dd class="text-24 tabular-nums">{{ totalLegible() }}</dd>
           </div>
         </dl>
-        <button class="btn-primary confirmar touch-manipulation aria-[disabled=false]:cursor-pointer" type="submit" [attr.aria-disabled]="enviando()">
+        <button class="btn-primary confirmar touch-manipulation aria-[disabled=false]:cursor-pointer" type="submit" [attr.aria-disabled]="!puedeConfirmar()" [class.enviando]="enviando()">
           {{ enviando() ? 'Confirmando compra…' : 'Confirmar compra' }}
         </button>
         <span class="sr-only" role="status">{{ enviando() ? 'Confirmando compra…' : '' }}</span>

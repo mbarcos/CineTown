@@ -17,6 +17,7 @@ import java.util.*;
 
 @Repository
 public interface ISesionRepository extends JpaRepository<Sesion, Integer> {
+    // Las compras, las cancelaciones y los cambios de sala comparten este bloqueo.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Sesion s WHERE s.id = :id")
     Optional<Sesion> encuentraPorIdParaActualizar(@Param("id") Integer id);
@@ -92,22 +93,9 @@ public interface ISesionRepository extends JpaRepository<Sesion, Integer> {
             @Param("filtrarFecha") boolean filtrarFecha,
             @Param("filtrarPelicula") boolean filtrarPelicula);
 
-    @Query("""
-            SELECT new com.safa.cinetown.dtos.SesionConAsientos(
-                    s.id, p.titulo, sa.numero,
-                    s.fechaHoraInicio, s.fechaHoraFin, s.precioBase,
-                    sa.capacidad,
-                    CAST(sa.capacidad - COALESCE(SUM(c.numEntradas), 0L) AS Integer)
-            )
-            FROM Sesion s
-            JOIN s.pelicula p
-            JOIN s.sala sa
-            LEFT JOIN Compra c ON c.sesion = s AND c.estado = true
-            WHERE s.id = :id
-            GROUP BY s.id, p.titulo, sa.numero, s.fechaHoraInicio,
-                    s.fechaHoraFin, s.precioBase, sa.capacidad
-            """)
-    Optional<SesionConAsientos> encuentraDetallePorId(@Param("id") Integer id);
+    @EntityGraph(attributePaths = {"pelicula", "sala"})
+    @Query("SELECT s FROM Sesion s WHERE s.id = :id")
+    Optional<Sesion> encuentraDetallePorId(@Param("id") Integer id);
 
     default List<SesionConAsientos> encuentraSesionesActivasConAsientosLibres() {
         LocalDateTime ahora = LocalDateTime.now();

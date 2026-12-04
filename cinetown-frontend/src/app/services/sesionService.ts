@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { SesionConAsientos, SesionGestion } from '../models/sesion.model';
+import { SesionConAsientos, SesionConButacas, SesionGestion } from '../models/sesion.model';
 import { Sala } from '../models/sala.model';
 
 export interface SesionRequest {
@@ -44,8 +44,8 @@ export class SesionService {
     });
   }
 
-  consultarSesionPorId(id: number): Observable<SesionConAsientos> {
-    return this.http.get<SesionConAsientos>(`${this.apiUrl}/sesiones/${id}`);
+  consultarSesionPorId(id: number): Observable<SesionConButacas> {
+    return this.http.get<SesionConButacas>(`${this.apiUrl}/sesiones/${id}`, { cache: 'no-store' });
   }
 
   consultarSesionesParaGestion(): Observable<SesionGestion[]> {

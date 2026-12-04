@@ -2,6 +2,7 @@ package com.safa.cinetown.repositorios;
 
 import com.safa.cinetown.dtos.CompraResumen;
 import com.safa.cinetown.dtos.DetalleCompra;
+import com.safa.cinetown.dtos.EntradasCompradas;
 import com.safa.cinetown.modelos.Compra;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,14 +21,21 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
     @Query("SELECT c FROM Compra c WHERE c.codCompra = :codCompra")
     Optional<Compra> encuentraPorCodigoParaActualizar(@Param("codCompra") String codCompra);
 
-    @Query("SELECT COALESCE(SUM(c.numEntradas), 0) FROM Compra c WHERE c.sesion.id = :sesionId AND c.estado = true")
-    long cuentaEntradasActivasPorSesion(@Param("sesionId") Integer sesionId);
+    @Query("SELECT c.sesion.id FROM Compra c WHERE c.codCompra = :codCompra")
+    Optional<Integer> encuentraSesionIdPorCodigo(@Param("codCompra") String codCompra);
+
+    @Query("""
+            SELECT new com.safa.cinetown.dtos.EntradasCompradas(c.numEntradas, c.butacas)
+            FROM Compra c
+            WHERE c.sesion.id = :sesionId AND c.estado = true
+            """)
+    List<EntradasCompradas> encuentraEntradasActivasPorSesion(@Param("sesionId") Integer sesionId);
 
     boolean existsByCodCompra(String codCompra);
 
     @Query("""
             SELECT new com.safa.cinetown.dtos.DetalleCompra(
-                   c.codCompra, sa.numero, s.fechaHoraInicio, p.titulo)
+                   c.codCompra, sa.numero, s.fechaHoraInicio, p.titulo, c.butacas)
             FROM Compra c
             JOIN c.sesion s
             JOIN s.pelicula p
@@ -40,7 +49,7 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
     @Query(value = """
         SELECT new com.safa.cinetown.dtos.CompraResumen(
                c.codCompra, p.titulo, sa.numero, s.fechaHoraInicio,
-               c.numEntradas, c.precioTotal, c.estado, c.fechaCompra)
+               c.numEntradas, c.precioTotal, c.estado, c.fechaCompra, c.butacas)
         FROM Compra c
         JOIN c.sesion s
         JOIN s.pelicula p
@@ -53,7 +62,7 @@ public interface ICompraRepository extends JpaRepository <Compra, Integer>{
     @Query(value = """
         SELECT new com.safa.cinetown.dtos.CompraResumen(
                c.codCompra, p.titulo, sa.numero, s.fechaHoraInicio,
-               c.numEntradas, c.precioTotal, c.estado, c.fechaCompra)
+               c.numEntradas, c.precioTotal, c.estado, c.fechaCompra, c.butacas)
         FROM Compra c
         JOIN c.sesion s
         JOIN s.pelicula p

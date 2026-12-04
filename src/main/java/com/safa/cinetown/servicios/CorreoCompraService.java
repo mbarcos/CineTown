@@ -11,6 +11,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 @Service
 @EnableConfigurationProperties(CorreoProperties.class)
@@ -28,6 +29,7 @@ public class CorreoCompraService {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void enviarConfirmacion(CompraConfirmadaEvent compra) {
+        String butacas = compra.butacas().stream().map(String::valueOf).collect(Collectors.joining(", "));
         SimpleMailMessage mensaje = new SimpleMailMessage();
         mensaje.setFrom(properties.remitente());
         mensaje.setTo(compra.email());
@@ -38,6 +40,7 @@ public class CorreoCompraService {
                 + "Sesión: " + FECHA.format(compra.fechaSesion()) + "\n"
                 + "Sala: " + compra.sala() + "\n"
                 + "Entradas: " + compra.entradas() + "\n"
+                + "Butacas: " + butacas + "\n"
                 + "Total: " + compra.total() + " EUR\n\n"
                 + "Conserva este correo y el código de compra.");
 

@@ -14,6 +14,7 @@ public interface CompraMapper {
     @Mapping(target = "codCompra", ignore = true)
     @Mapping(target = "fechaCompra", ignore = true)
     @Mapping(target = "precioTotal", ignore = true)
+    @Mapping(target = "butacas", ignore = true)
     @Mapping(target = "estado", constant = "true")
     @Mapping(target = "parkingUsado", constant = "false")
     Compra aEntidad(CompraRequest request);

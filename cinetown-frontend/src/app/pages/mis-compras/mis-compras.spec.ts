@@ -10,6 +10,7 @@ describe('Mis compras', () => {
     const compra: CompraResumen = {
       codCompra: 'PRUEBA42', titulo: 'La llegada', numeroSala: 2, numEntradas: 1, precioTotal: 8.5,
       fechaHoraInicio: '2099-11-19T19:00:00', fechaCompra: '2099-11-16T10:00:00', estado: true,
+      butacas: [7],
     };
     const respuesta = new Subject<void>();
     const cancelarCompra = vi.fn(() => respuesta);
@@ -28,6 +29,7 @@ describe('Mis compras', () => {
     const fixture = TestBed.createComponent(MisCompras);
     const pagina: HTMLElement = fixture.nativeElement;
     await fixture.whenStable();
+    expect(pagina.querySelector('.detalle')?.textContent).toContain('Butaca 7');
     const origen = pagina.querySelector<HTMLButtonElement>('.accion-cancelar')!;
     origen.click();
     await fixture.whenStable();

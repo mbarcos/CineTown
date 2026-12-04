@@ -10,6 +10,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,7 +27,7 @@ class CorreoCompraServiceTest {
             mailSender, new CorreoProperties("entradas@cinetown.example"));
     private final CompraConfirmadaEvent compra = new CompraConfirmadaEvent(
             "ABC12345", "cliente@example.com", "Película de prueba",
-            LocalDateTime.of(2026, 11, 25, 19, 0), 4, 2, new BigDecimal("14.00"));
+            LocalDateTime.of(2026, 11, 25, 19, 0), 4, 2, new BigDecimal("14.00"), List.of(3, 5));
 
     @Test
     void enviaConfirmacionConLosDatosDeLaCompra() {
@@ -43,6 +44,7 @@ class CorreoCompraServiceTest {
         assertTrue(mensaje.getText().contains("25/11/2026 a las 19:00"));
         assertTrue(mensaje.getText().contains("Sala: 4"));
         assertTrue(mensaje.getText().contains("Entradas: 2"));
+        assertTrue(mensaje.getText().contains("Butacas: 3, 5"));
         assertTrue(mensaje.getText().contains("14.00 EUR"));
     }
 

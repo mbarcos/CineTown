@@ -10,6 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "compra")
@@ -35,6 +36,10 @@ public class Compra {
     @Max(10)
     @Column(name = "num_entradas", nullable = false)
     private Integer numEntradas;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "butacas")
+    private List<Integer> butacas;
 
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "cod_compra", nullable = false, unique = true, length = 8)
