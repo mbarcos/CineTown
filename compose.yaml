@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cinetown}
       POSTGRES_USER: ${DB_USER:-cinetown}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env_example}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
@@ -28,15 +28,15 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-cinetown}
       DB_USER: ${DB_USER:-cinetown}
-      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env_example}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
       DB_SCHEMA: ${DB_SCHEMA:-cine}
-      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env_example}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:4000}
-      MAIL_HOST: ${MAIL_HOST:?Define MAIL_HOST en .env}
+      MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:?Define MAIL_USERNAME en .env}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:?Define MAIL_PASSWORD en .env}
-      MAIL_FROM: ${MAIL_FROM:?Define MAIL_FROM en .env}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
     ports:

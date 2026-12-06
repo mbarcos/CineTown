@@ -1,14 +1,58 @@
 # CineTown
 
-## Ejecutar con Docker Compose
+## Guía de arranque con Docker Compose
 
-Necesitas Docker con el plugin Compose. Prepara la configuración local y edita las credenciales:
+Docker con el plugin Compose construye y ejecuta PostgreSQL, la API de Spring Boot y el frontend de Angular. En Windows, inicia Docker Desktop con el motor de contenedores Linux. Ejecuta los comandos desde la carpeta que contiene `compose.yaml`.
+
+### 1. Preparar el archivo de entorno
+
+En la primera instalación, copia la plantilla a `.env`. En PowerShell se utiliza este comando.
+
+```powershell
+Copy-Item .env_example .env
+```
+
+En Linux o macOS se utiliza `cp`.
 
 ```bash
 cp .env_example .env
 ```
 
-En un volumen vacío, PostgreSQL crea el esquema, carga los datos de ejemplo y sus carteles, y ejecuta `ScriptsSQL/Cargar_usuarios_demo.sql` para añadir tres cuentas de prueba. Las tres usan la contraseña `12345678`.
+Edita la copia y sustituye los valores de ejemplo de **`DB_PASSWORD`** y **`JWT_SECRET`**. Son las dos únicas variables obligatorias para arrancar con Compose. Para generar una clave JWT de 32 bytes en Base64, ejecuta `openssl rand -base64 32` o el siguiente bloque en PowerShell. Copia el resultado a `JWT_SECRET`.
+
+```powershell
+$clave = New-Object byte[] 32
+$generador = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$generador.GetBytes($clave)
+[Convert]::ToBase64String($clave)
+$generador.Dispose()
+```
+
+| Variable | ¿Obligatoria? | Uso y valor si se omite |
+| --- | --- | --- |
+| `DB_PASSWORD` | Sí | Contraseña con la que se inicializa el usuario de PostgreSQL y que usa la API para conectarse. |
+| `JWT_SECRET` | Sí | Clave para firmar y verificar los tokens de sesión. Debe estar codificada en Base64 y contener al menos 32 bytes al decodificarla. |
+| `POSTGRES_DB` | No | Nombre de la base de datos. Compose usa `cinetown`. |
+| `DB_USER` | No | Usuario compartido por PostgreSQL y la API. Compose usa `cinetown` y la plantilla propone `postgres`. |
+| `DB_SCHEMA` | No | Esquema que consulta la API. Los scripts incluidos crean `cine`, el valor por defecto. |
+| `DB_PORT` | No | Puerto de PostgreSQL en el equipo. La plantilla usa `5433` y Compose usa `5432` si se omite. La API se conecta internamente a `db:5432`. |
+| `BACKEND_PORT` / `FRONTEND_PORT` | No | Puertos publicados para la API y la web. Por defecto, `8081` y `4000`, respectivamente. |
+| `API_URL` | No | Dirección de la API que utiliza el navegador. Por defecto, `http://localhost:8081`. Ajústala si cambias la dirección o el puerto de la API. |
+| `CORS_ALLOWED_ORIGIN` | No | Origen de la web que la API acepta. Por defecto, `http://localhost:4000`. Debe coincidir con el protocolo, el host y el puerto desde los que abres Angular. |
+| `MAIL_HOST` / `MAIL_PORT` | No | Servidor SMTP y puerto para las confirmaciones. El puerto por defecto es `587`, con STARTTLS. |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | No | Usuario y contraseña SMTP y dirección remitente autorizada por el proveedor. |
+| `TMDB_API_TOKEN` / `TMDB_API_KEY` | No | Credenciales alternativas para buscar carteles en The Movie Database (TMDB). Si están las dos, tiene prioridad el token de lectura. |
+
+### 2. Iniciar y comprobar los servicios
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Con los valores de la plantilla, abre [CineTown](http://localhost:4000). La API escucha en `http://localhost:8081` y PostgreSQL se publica en `localhost:5433`. Puedes seguir el arranque con `docker compose logs -f backend frontend`.
+
+En el primer arranque con el volumen vacío, PostgreSQL crea el esquema, carga los datos de ejemplo y sus carteles y añade tres cuentas de prueba. Las tres usan la contraseña `12345678`.
 
 | Usuario | Rol |
 | --- | --- |
@@ -22,17 +66,7 @@ Si ya tienes un volumen inicializado, puedes añadir estas cuentas con el siguie
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ScriptsSQL/Cargar_usuarios_demo.sql
 ```
 
-Arranca todos los servicios desde la raíz del proyecto:
-
-```bash
-docker compose up --build
-```
-
-- Frontend Angular SSR: <http://localhost:4000>
-- API Spring Boot: <http://localhost:8081>
-- PostgreSQL: `localhost:5432`
-
-El backend usa el esquema `cine` y espera que sus tablas ya existan (`ddl-auto=validate`). Para detener los servicios, ejecuta `docker compose down`; los datos siguen guardados en el volumen `postgres_data`. Para borrar también la base persistida y volver a cargar el esquema y los datos de prueba, ejecuta `docker compose down -v`.
+Para detener CineTown, ejecuta `docker compose down`. Los datos quedan guardados en el volumen `postgres_data`. Los siguientes arranques reutilizan ese volumen y las credenciales con las que se inicializó PostgreSQL.
 
 ## Carteles de la cartelera
 
@@ -47,10 +81,10 @@ El script guarda las URLs de TMDB de las películas activas identificadas por t�
 
 Para obtener carteles automáticamente, configura el **API Read Access Token** como `TMDB_API_TOKEN` o la **clave API v3** como `TMDB_API_KEY` en `config.properties` o en `.env` si usas Docker Compose. Si configuras ambos, CineTown usa el token de lectura. Reinicia el backend para cargar la configuración. Con Compose, ejecuta `docker compose up -d --build backend`. [Configuración de la API en TMDB](https://www.themoviedb.org/settings/api)
 
-El backend busca por título y año de estreno al dar de alta una película o al poner en cartelera una que aún no tiene cartel. Si hay varias coincidencias, usa la sinopsis para identificar una sola. Si falta la credencial, la búsqueda falla o la identidad sigue siendo ambigua, el alta o la activación se completan y la cartelera muestra su fondo habitual.
+Sin credenciales de TMDB, el editor no puede buscar un cartel nuevo para la vista previa. Tampoco se obtiene uno automáticamente al crear una película, al editar una ficha que carece de cartel o al volver a ponerla en cartelera. Estas operaciones se completan igualmente. Las imágenes con URL ya guardada, incluidas las de los datos de ejemplo, se muestran si el navegador puede acceder al servidor de imágenes. Las fichas que carecen de imagen muestran «Sin cartel».
 
 ## Correo de confirmación
 
-Para ejecutar el backend localmente, configura `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` y `MAIL_FROM` en `config.properties` (cargado desde la raíz del proyecto). Si lo ejecutas con Docker Compose, configura esas mismas variables en `.env`. Ambos archivos están ignorados por Git. `MAIL_FROM` debe ser una dirección autorizada para esa cuenta. El backend usa SMTP autenticado con STARTTLS y envía al correo indicado en el formulario un resumen con el código de compra después de confirmar la transacción. Si SMTP falla, la compra permanece confirmada y el fallo se registra en los logs del backend; el código también se muestra en pantalla. No repitas una compra confirmada para intentar reenviar el mensaje.
+El envío de correo es opcional. Para activarlo, completa `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` y `MAIL_FROM` en `.env` y aplica los cambios con `docker compose up -d backend`. Para ejecutar Spring Boot fuera de Docker, las mismas propiedades pueden definirse en `config.properties`. El remitente debe estar autorizado por el proveedor SMTP.
 
-Si publicas el frontend bajo otro origen, configura `CORS_ALLOWED_ORIGIN`. Si cambias el puerto o dirección pública de la API, configura `API_URL`; esa URL es consumida por el navegador.
+Si falta alguno de los cuatro valores, CineTown arranca y procesa las compras sin intentar enviar correo. El formulario sigue solicitando la dirección del comprador y muestra el código de compra en pantalla. Con SMTP configurado, el backend envía el resumen después de confirmar la transacción. Si falla la entrega, la compra conserva su confirmación y el error queda en los registros del backend.

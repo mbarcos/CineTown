@@ -40,7 +40,7 @@
           <dd class="tabular-nums">{{ compra.codCompra }}</dd>
         </div>
       </dl>
-      <p class="mt-4 text-14 text-texto-secundario">Enviaremos los detalles a {{ correoConfirmacion() }}. Guarda también el código de compra por si el correo tarda en llegar.</p>
+      <p class="mt-4 text-14 text-texto-secundario">Guarda el código de compra. El correo que has indicado es {{ correoConfirmacion() }}.</p>
     </section>
   } @else if (cargandoSesion()) {
     <p class="estado text-texto-secundario" role="status">Cargando sesión…</p>
@@ -89,7 +89,7 @@
 
         <div class="bloque">
           <label class="block text-18 font-semibold" for="correo-compra">Correo electrónico</label>
-          <p class="text-14 text-texto-secundario" id="correo-ayuda">Te enviaremos aquí la confirmación y el código de compra.</p>
+          <p class="text-14 text-texto-secundario" id="correo-ayuda">Si el cine tiene activado el envío por correo, recibirás aquí la confirmación.</p>
           <input class="vidrio-campo"
             #correo
             id="correo-compra"

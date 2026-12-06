@@ -2,19 +2,36 @@ package com.safa.cinetown.servicios;
 
 import com.safa.cinetown.config.CorreoProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.util.StringUtils;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 @Service
+@Conditional(CorreoCompraService.SmtpConfigurado.class)
 @EnableConfigurationProperties(CorreoProperties.class)
 public class CorreoCompraService {
+    static class SmtpConfigurado implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            var entorno = context.getEnvironment();
+            return StringUtils.hasText(entorno.getProperty("spring.mail.host"))
+                    && StringUtils.hasText(entorno.getProperty("spring.mail.username"))
+                    && StringUtils.hasText(entorno.getProperty("spring.mail.password"))
+                    && StringUtils.hasText(entorno.getProperty("app.correo.remitente"));
+        }
+    }
+
     private static final System.Logger LOGGER = System.getLogger(CorreoCompraService.class.getName());
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm", new Locale("es", "ES"));
 

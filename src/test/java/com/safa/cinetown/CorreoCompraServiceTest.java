@@ -4,6 +4,7 @@ import com.safa.cinetown.config.CorreoProperties;
 import com.safa.cinetown.servicios.CompraConfirmadaEvent;
 import com.safa.cinetown.servicios.CorreoCompraService;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -11,6 +12,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -27,6 +29,19 @@ class CorreoCompraServiceTest {
     private final CompraConfirmadaEvent compra = new CompraConfirmadaEvent(
             "ABC12345", "cliente@example.com", "Película de prueba",
             LocalDateTime.of(2026, 11, 25, 19, 0), 4, 2, new BigDecimal("14.00"));
+
+    @Test
+    void elContextoArrancaSinCorreoYActivaElEnvioSoloConSmtpCompleto() {
+        var contexto = new ApplicationContextRunner().withUserConfiguration(CorreoCompraService.class);
+        contexto.run(c -> assertThat(c).hasNotFailed().doesNotHaveBean(CorreoCompraService.class));
+
+        var smtp = contexto.withPropertyValues("spring.mail.host=smtp.example.com",
+                "spring.mail.username=test", "spring.mail.password=test", "app.correo.remitente=");
+        smtp.run(c -> assertThat(c).hasNotFailed().doesNotHaveBean(CorreoCompraService.class));
+        smtp.withPropertyValues("app.correo.remitente=entradas@example.com")
+                .withBean(JavaMailSender.class, () -> mailSender)
+                .run(c -> assertThat(c).hasSingleBean(CorreoCompraService.class));
+    }
 
     @Test
     void enviaConfirmacionConLosDatosDeLaCompra() {
